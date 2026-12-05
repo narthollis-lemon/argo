@@ -24,7 +24,7 @@ spec:
         - name: CRON_MIN
           value: 13,43
         - name: TRUSTED_PROXY
-          value: '10.244.0.0/16 2403:580d:885c:fe00::/56'
+          value: '10.244.0.0/16 2403:581c:2a42:fe00::/56'
         ports:
         - containerPort: 8080
           name: http
