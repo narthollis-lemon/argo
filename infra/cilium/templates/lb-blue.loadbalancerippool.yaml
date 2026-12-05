@@ -6,7 +6,7 @@ metadata:
     advertise: bgp
 spec:
   blocks:
-  - cidr: "2403:580d:885c:1000::/64"
+  - cidr: "2403:581c:2a42:1000::/64"
   - cidr: "192.168.175.0/24"
   serviceSelector:
     matchExpressions:
