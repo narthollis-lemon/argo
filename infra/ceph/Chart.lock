@@ -1,9 +1,9 @@
 dependencies:
 - name: rook-ceph
   repository: https://charts.rook.io/release/
-  version: v1.19.12
+  version: 1.21.4
 - name: rook-ceph-cluster
   repository: https://charts.rook.io/release/
   version: v1.19.12
-digest: sha256:5591dae18b82f08698ec1891f022dbe384fd89062a9432be3b1770de69f0969a
-generated: "2026-10-30T11:05:28.625108282Z"
+digest: sha256:7f6e5b23c40b6edab432a351576bccbd087515ba00462026405f3d728fa4f15e
+generated: "2026-12-11T09:27:37.008661203Z"
