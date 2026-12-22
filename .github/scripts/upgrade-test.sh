@@ -9,6 +9,7 @@ set -uo pipefail
 base=$1
 head=$2
 failed=0
+tmp=$(mktemp -d)
 
 # Pods need a controller-made service account, and hooks are recreated on sync.
 filter='select(. != null)
@@ -16,11 +17,14 @@ filter='select(. != null)
   | select(.kind != "Pod")
   | select((.metadata.annotations // {}) | (has("helm.sh/hook") or has("argocd.argoproj.io/hook")) | not)'
 
-apply() {
-  yq "$filter" "$1" | kubectl apply --server-side --force-conflicts \
-    --field-manager=argocd-controller -f - 2>&1 >/dev/null | grep -v '^Warning:'
-  local status=("${PIPESTATUS[@]}")
-  [[ ${status[0]} -eq 0 && ${status[1]} -eq 0 ]]
+apply() { # <manifests> <error file>
+  local objects
+  objects=$(yq "$filter" "$1") || { echo "could not read $1" > "$2"; return 1; }
+  : > "$2"
+  [[ -n $objects ]] || return 0
+  kubectl apply --server-side --force-conflicts --field-manager=argocd-controller \
+    -f - <<< "$objects" 2>&1 >/dev/null | grep -v '^Warning:' | sort > "$2"
+  return "${PIPESTATUS[0]}"
 }
 
 namespaces() {
@@ -40,15 +44,23 @@ for new in "$head"/*.yaml; do
   done
   kubectl config set-context --current --namespace="$(cat "$head/$name.namespace")" > /dev/null
 
+  : > "$tmp/old"
   if [[ ! -f $old ]]; then
     echo "No usable base version, testing a fresh install only"
-  elif ! apply "$old"; then
+  elif ! apply "$old" "$tmp/old"; then
+    cat "$tmp/old"
     echo "::warning::$name: some base manifests did not apply, so their upgrade is untested"
   fi
-  if apply "$new"; then
+  # Errors the base also had are not caused by this change. Some manifests are
+  # deliberately partial, such as those merged over an operator's Service.
+  if apply "$new" "$tmp/new"; then
     echo "ok    $name"
     echo "::endgroup::"
+  elif [[ -s $tmp/new && -z $(comm -13 "$tmp/old" "$tmp/new") ]]; then
+    echo "ok    $name (only errors the base also has)"
+    echo "::endgroup::"
   else
+    comm -13 "$tmp/old" "$tmp/new"
     echo "::endgroup::"
     echo "::error::$name: Kubernetes rejected the new manifests, see the $name group above"
     failed=1
