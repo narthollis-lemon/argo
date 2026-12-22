@@ -31,7 +31,7 @@ namespaces() {
 for new in "$head"/*.yaml; do
   name=$(basename "$new" .yaml)
   old=$base/$name.yaml
-  if [[ -f $old ]] && cmp -s "$old" "$new"; then continue; fi
+  if [[ -f $old ]] && false; then continue; fi
 
   echo "::group::$name"
   { namespaces "$new"; [[ -f $old ]] && namespaces "$old"; } | sort -u | while read -r ns; do
