@@ -40,16 +40,20 @@ spec:
             path: /overseerr/status
           initialDelaySeconds: 10
           periodSeconds: 3
+          timeoutSeconds: 5
+          failureThreshold: 30
         livenessProbe:
           httpGet:
             port: http
             path: /overseerr/status
           periodSeconds: 60
+          timeoutSeconds: 5
         readinessProbe:
           httpGet:
             port: http
             path: /overseerr/status
           periodSeconds: 60
+          timeoutSeconds: 5
         env:
         - name: TZ
           value: Australia/Adelaide
