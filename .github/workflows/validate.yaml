@@ -49,21 +49,25 @@ jobs:
       - name: Validate against schemas
         if: ${{ !cancelled() }}
         run: |
-          docker run --rm -v "$PWD/rendered/head:/m:ro" ghcr.io/yannh/kubeconform:v0.8.0 \
+          .github/scripts/crd-schemas.sh rendered/head schemas
+          docker run --rm -v "$PWD/rendered/head:/m:ro" -v "$PWD/schemas:/schemas:ro" ghcr.io/yannh/kubeconform:v0.8.0 \
             -strict -summary -ignore-missing-schemas \
             -kubernetes-version "$KUBE_VERSION" \
             -schema-location default \
+            -schema-location '/schemas/{{.Group}}_{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
             /m
 
       # The first parent is the target branch on a PR, or the previous main.
       - name: Render the base version
+        if: ${{ !cancelled() }}
         run: |
           git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
           .github/scripts/render.sh "$RUNNER_TEMP/base" rendered/base \
             || echo "::warning::Some apps do not render on the base branch"
 
       - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
         with:
           name: rendered
           path: rendered
@@ -72,6 +76,7 @@ jobs:
   upgrade:
     name: Upgrade test
     needs: render
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
