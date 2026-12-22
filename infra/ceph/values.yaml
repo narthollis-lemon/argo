@@ -157,8 +157,10 @@ rook-ceph-cluster:
 
     mgr:
       modules:
+      # Leave off: it can crash the mgr on Ceph 20.2.3 and 20.2.4, and it only adds
+      # a few dashboard pages.
       - name: rook
-        enabled: true
+        enabled: false
 
   monitoring:
     enabled: true
