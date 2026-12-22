@@ -78,6 +78,10 @@ spec:
       ignoreDifferences:
         {{- .spec.ignoreDifferences | toYaml | indent 4 | printf "\n%s" }}
       {{- end }}
+      {{- if (hasKey .spec "syncPolicy") }}
+      syncPolicy:
+        {{- .spec.syncPolicy | toYaml | indent 4 | printf "\n%s" }}
+      {{- end }}
   syncPolicy:
     applicationsSync: sync
   applyNestedSelectors: true
