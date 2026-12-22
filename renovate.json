@@ -21,6 +21,16 @@
                 "https://github\\.com/(?<depName>.*/.*?)/releases/download/(?<currentValue>.*?)/"
             ],
             "datasourceTemplate": "github-releases"
+        },
+        {
+            "customType": "regex",
+            "managerFilePatterns": [
+                "/^infra/intel-device-plugin-operator/resources/.+\\.yaml$/"
+            ],
+            "matchStrings": [
+                "image: (?<depName>intel/[^:\\s]+):(?<currentValue>\\S+)"
+            ],
+            "datasourceTemplate": "docker"
         }
     ],
     "argocd": {
@@ -29,6 +39,13 @@
         ]
     },
     "packageRules": [
+        {
+            "matchPackageNames": [
+                "intel/intel-device-plugins-for-kubernetes",
+                "intel/intel-gpu-plugin"
+            ],
+            "groupName": "intel device plugins"
+        },
         {
             "matchPackageNames": ["rook-ceph", "rook-ceph-cluster"],
             "separateMinorPatch": true
