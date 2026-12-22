@@ -27,6 +27,16 @@ kube-prometheus-stack:
   alertmanager:
     enabled: true
 
+  # Cilium replaces kube-proxy, so there is nothing to scrape
+  kubeProxy:
+    enabled: false
+
+  # Talos binds these to localhost, so Prometheus can't reach them
+  kubeControllerManager:
+    enabled: false
+  kubeScheduler:
+    enabled: false
+
   # These are the "helpers" that scrape cluster data
   kubeStateMetrics:
     enabled: true
