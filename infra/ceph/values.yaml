@@ -249,6 +249,26 @@ rook-ceph-cluster:
       metadataServer:
         activeCount: 1
         activeStandby: true
+        # The cluster's placement.all doesn't apply to MDSs.
+        placement:
+          nodeAffinity: &mds-node-affinity
+            # Prefer the storage nodes, but allow the others as a fallback.
+            preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                - key: "narthollis.net/rook-node"
+                  operator: In
+                  values:
+                  - "true"
+          # Never put the active MDS and its standby on the same node.
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app: rook-ceph-mds
+                  rook_file_system: fast-filesystem
 
       metadataPool:
         failureDomain: host
@@ -289,6 +309,17 @@ rook-ceph-cluster:
       metadataServer:
         activeCount: 1
         activeStandby: true
+        # The cluster's placement.all doesn't apply to MDSs.
+        placement:
+          nodeAffinity: *mds-node-affinity
+          # Never put the active MDS and its standby on the same node.
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app: rook-ceph-mds
+                  rook_file_system: slow-filesystem
 
       # IMPORTANT: Keep metadata on SSDs, even for a slow filesystem, for acceptable latency.
       metadataPool:
