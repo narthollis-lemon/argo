@@ -2,7 +2,91 @@ rook-ceph:
   monitoring:
     enabled: true
 
+# Since Rook 1.20 the CSI drivers have their own chart. Based on Rook's values:
+# https://github.com/rook/rook/blob/v1.20.11/deploy/charts/ceph-csi-drivers/values.yaml
+ceph-csi-drivers:
+  operatorConfig:
+    namespace: rook-ceph
+    driverSpecDefaults:
+      imageSet:
+        name: rook-csi-operator-image-set-configmap
+      log: &csi-log
+        verbosity: 0
+        # Rotation writes logs to the node's disk, 10G a file. Use pod logs instead.
+        rotation:
+          enabled: false
+      nodePlugin:
+        priorityClassName: system-node-critical
+      controllerPlugin:
+        priorityClassName: system-cluster-critical
+
+  drivers:
+    rbd:
+      enabled: true
+      name: rook-ceph.rbd.csi.ceph.com
+      clusterName: rook-ceph
+      grpcTimeout: 150
+      snapshotPolicy: none # the snapshot CRDs aren't installed
+      log: *csi-log
+      nodePlugin:
+        priorityClassName: system-node-critical
+        resources:
+          plugin: &csi-plugin
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 1Gi}
+          registrar:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 256Mi}
+      controllerPlugin:
+        priorityClassName: system-cluster-critical
+        replicas: 2
+        deploymentStrategy:
+          type: Recreate
+        resources:
+          plugin:
+            requests: {memory: 512Mi}
+            limits: {memory: 1Gi}
+          attacher: &csi-sidecar
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 256Mi}
+          provisioner: *csi-sidecar
+          resizer: *csi-sidecar
+    cephfs:
+      enabled: true
+      name: rook-ceph.cephfs.csi.ceph.com
+      clusterName: rook-ceph
+      grpcTimeout: 150
+      snapshotPolicy: none # the snapshot CRDs aren't installed
+      log: *csi-log
+      nodePlugin:
+        priorityClassName: system-node-critical
+        resources:
+          plugin: *csi-plugin
+          registrar:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 256Mi}
+      controllerPlugin:
+        priorityClassName: system-cluster-critical
+        replicas: 2
+        deploymentStrategy:
+          type: Recreate
+        resources:
+          plugin: *csi-plugin
+          attacher: *csi-sidecar
+          provisioner: *csi-sidecar
+          resizer: *csi-sidecar
+    nfs:
+      enabled: false
+    nvmeof:
+      enabled: false
+
 rook-ceph-cluster:
+  # Pinned because the chart's default changes with Rook, which would upgrade
+  # Ceph at the same time.
+  cephImage:
+    repository: quay.io/ceph/ceph
+    tag: v19.2.6
+
   toolbox:
     # Debugging Toolbxox https://rook.io/docs/rook/latest-release/Troubleshooting/ceph-common-issues/#tools-in-the-rook-toolbox
     enabled: true
