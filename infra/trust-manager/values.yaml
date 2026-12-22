@@ -1,0 +1,2 @@
+# yaml-language-server: $schema=values.editor.schema.json
+trust-manager: {}

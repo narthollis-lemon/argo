@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=values.schema.json
+# yaml-language-server: $schema=values.editor.schema.json
 traefik:
   ports:
     websecure:
