@@ -1,12 +1,12 @@
 dependencies:
 - name: rook-ceph
   repository: https://charts.rook.io/release/
-  version: v1.20.11
+  version: 1.21.5
 - name: ceph-csi-drivers
   repository: https://ceph.github.io/ceph-csi-operator
   version: 1.0.4
 - name: rook-ceph-cluster
   repository: https://charts.rook.io/release/
   version: v1.20.11
-digest: sha256:a29332ebb007cb1c7b62cd0db4cf86d345d2d68d89416de8c65ef4a6bcc76b0f
-generated: "2026-12-22T16:03:42.390437956+10:30"
+digest: sha256:64fd6c18c81f040ff89d26774f4fe006d169c5fd2ff08b39675a5c5c343e6dca
+generated: "2026-12-22T05:40:15.483134406Z"
