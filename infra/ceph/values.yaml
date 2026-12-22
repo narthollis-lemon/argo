@@ -92,6 +92,12 @@ rook-ceph-cluster:
     enabled: true
 
   cephClusterSpec:
+    # Rook 1.21 turns this on by default. It changes the mon port that new mounts
+    # use, so leave it off until that can be changed and tested by itself.
+    network:
+      connections:
+        requireMsgr2: false
+
     cephConfig:
       # Global, not osd: the mgr also reads this to decide when a scrub is late.
       global:
