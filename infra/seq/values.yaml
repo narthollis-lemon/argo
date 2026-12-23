@@ -1,0 +1,27 @@
+seq:
+  fullnameOverride: seq
+
+  image:
+    repository: datalust/seq
+    tag: "2026.2.17959"
+    pullPolicy: IfNotPresent
+
+  baseURI: https://seq.moya.lemon.narthollis.net
+
+  # Only used the first time Seq starts. From templates/admin-password.yaml.
+  firstRunAdminPasswordSecret:
+    name: seq-admin
+    key: password
+
+  # The free licence allows 50 GB of logs, and one user. Retention is set in Seq,
+  # by age: keep it to about 25 GB, as Seq stops taking logs when space runs low.
+  persistence:
+    storageClass: fast-block
+    size: 30Gi
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
