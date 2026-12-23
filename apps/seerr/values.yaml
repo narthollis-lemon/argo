@@ -38,3 +38,18 @@ seerr-chart:
       memory: 256Mi
     limits:
       memory: 1Gi
+
+  route:
+    main:
+      enabled: true
+      parentRefs:
+      - group: gateway.networking.k8s.io
+        kind: Gateway
+        name: media
+        sectionName: https-gw
+      filters:
+      - type: ExtensionRef
+        extensionRef:
+          group: traefik.io
+          kind: Middleware
+          name: local-network # from apps/media
