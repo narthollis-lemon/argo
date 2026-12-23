@@ -1,0 +1,7 @@
+# pod-logs reads the node's log files, which needs host access.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Release.Namespace }}
+  labels:
+    pod-security.kubernetes.io/enforce: privileged

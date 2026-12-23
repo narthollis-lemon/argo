@@ -1,0 +1,15 @@
+apiVersion: v2
+name: otel-collector
+description: Sends pod logs and syslog to Seq
+type: application
+version: 0.1.0
+
+dependencies:
+  - name: opentelemetry-collector
+    alias: pod-logs
+    repository: https://open-telemetry.github.io/opentelemetry-helm-charts
+    version: 0.185.0
+  - name: opentelemetry-collector
+    alias: syslog
+    repository: https://open-telemetry.github.io/opentelemetry-helm-charts
+    version: 0.185.0
