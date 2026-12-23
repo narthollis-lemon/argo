@@ -17,6 +17,7 @@ resources:
 - resources/argocd-repo-server.certificate.yaml
 - resources/argocd-server.certificate.yaml
 - resources/argocd.httproute.yaml
+- resources/local-network.middleware.yaml
 - resources/argocd.backendtlsproxy.yaml
 
 configMapGenerator:
@@ -27,6 +28,7 @@ configMapGenerator:
   - application.resourceTrackingMethod=annotation
   #- admin.enabled=false
   - statusbadge.enabled=true
+  - webhook.maxPayloadSizeMB=5
   - users.anonymous.enabled=false
   - url=https://argocd.moya.lemon.narthollis.net
   files:
@@ -40,8 +42,16 @@ configMapGenerator:
   - reposerver.log.level=warn
   - notificationscontroller.log.level=warn
 
-# Only the built-in admin account logs in, so Dex isn't needed.
 patches:
+# Points to the secret made in infra/external-secrets: $argocd-github-webhook:secret
+- patch: |-
+    apiVersion: v1
+    kind: Secret
+    metadata:
+      name: argocd-secret
+    data:
+      webhook.github.secret: JGFyZ29jZC1naXRodWItd2ViaG9vazpzZWNyZXQ=
+# Only the built-in admin account logs in, so Dex isn't needed.
 - patch: |-
     $patch: delete
     apiVersion: apps/v1
