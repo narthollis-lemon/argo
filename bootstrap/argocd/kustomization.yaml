@@ -14,7 +14,6 @@ resources:
 - resources/argocd-letsencrypt.issuer.yaml
 - resources/argocd-public.certificate.yaml
 - resources/argocd.issuer.yaml
-- resources/argocd-dex-server.certificate.yaml
 - resources/argocd-repo-server.certificate.yaml
 - resources/argocd-server.certificate.yaml
 - resources/argocd.httproute.yaml
@@ -32,12 +31,46 @@ configMapGenerator:
   - url=https://argocd.moya.lemon.narthollis.net
   files:
   - resource.exclusions=config/resource.exclusions.yaml
-  - dex.config=config/dex-config.yaml
-- name: argocd-rbac-cm
-  behavior: merge
-  files:
-  - policy.csv=config/policy.csv
 - name: argocd-cmd-params-cm
   behavior: merge
   literals:
   - controller.diff.server.side=true
+
+# Only the built-in admin account logs in, so Dex isn't needed.
+patches:
+- patch: |-
+    $patch: delete
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: argocd-dex-server
+- patch: |-
+    $patch: delete
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: argocd-dex-server
+- patch: |-
+    $patch: delete
+    apiVersion: v1
+    kind: ServiceAccount
+    metadata:
+      name: argocd-dex-server
+- patch: |-
+    $patch: delete
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: Role
+    metadata:
+      name: argocd-dex-server
+- patch: |-
+    $patch: delete
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: RoleBinding
+    metadata:
+      name: argocd-dex-server
+- patch: |-
+    $patch: delete
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: argocd-dex-server-network-policy
