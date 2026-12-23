@@ -1,0 +1,197 @@
+# Both use alternateConfig, as the chart's default config also accepts traces and
+# metrics, and Helm can't remove a subchart's defaults.
+
+# Reads the pod logs on every node.
+pod-logs:
+  fullnameOverride: otel-pod-logs
+  mode: daemonset
+  image:
+    repository: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-k8s
+  command:
+    name: otelcol-k8s
+
+  presets:
+    logsCollection:
+      enabled: true
+      # Remember the position in each file, so restarts don't lose or repeat logs.
+      storeCheckpoints: true
+    kubernetesAttributes:
+      enabled: true
+
+  alternateConfig:
+    receivers:
+      file_log:
+        retry_on_failure:
+          enabled: true
+          # Keep trying while Seq is down, rather than dropping logs after 5 minutes.
+          max_elapsed_time: 0s
+    processors:
+      memory_limiter:
+        check_interval: 5s
+        limit_percentage: 80
+        spike_limit_percentage: 25
+      k8s_attributes:
+        extract:
+          metadata:
+          - k8s.namespace.name
+          - k8s.pod.name
+          - k8s.node.name
+          - k8s.deployment.name
+          - k8s.statefulset.name
+          - k8s.daemonset.name
+          - k8s.cronjob.name
+          - k8s.job.name
+          - service.name
+    exporters:
+      otlp_http:
+        endpoint: http://seq.seq.svc.cluster.local:5341/ingest/otlp
+        retry_on_failure:
+          max_elapsed_time: 0s
+        sending_queue:
+          # Pause reading when the queue is full, rather than dropping logs.
+          block_on_overflow: true
+          # Keep the queue on the node's disk, so restarts don't lose it.
+          storage: file_storage
+          batch: {}
+    extensions:
+      health_check:
+        endpoint: ${env:MY_POD_IP}:13133
+    service:
+      extensions: [health_check]
+      pipelines:
+        logs:
+          receivers: [file_log]
+          processors: [memory_limiter, k8s_attributes]
+          exporters: [otlp_http]
+
+  ports: &no-ports
+    otlp: {enabled: false}
+    otlp-http: {enabled: false}
+    jaeger-compact: {enabled: false}
+    jaeger-thrift: {enabled: false}
+    jaeger-grpc: {enabled: false}
+    zipkin: {enabled: false}
+
+  resources:
+    requests:
+      cpu: 25m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+# Accepts RFC 5424 syslog over UDP, on 192.168.175.5:514.
+syslog:
+  fullnameOverride: otel-syslog
+  mode: deployment
+  image:
+    # The k8s image doesn't include the syslog receiver.
+    repository: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib
+  command:
+    name: otelcol-contrib
+
+  alternateConfig:
+    receivers:
+      syslog:
+        protocol: rfc5424
+        udp:
+          listen_address: ${env:MY_POD_IP}:5514
+          one_log_per_packet: true
+          # Adds the sender's address
+          add_attributes: true
+        operators:
+        # Name logs by device and app, like the pod logs. Messages that aren't valid
+        # RFC 5424 are still sent, without these.
+        - type: move
+          if: attributes.hostname != nil
+          from: attributes.hostname
+          to: resource["host.name"]
+        - type: move
+          if: attributes.appname != nil
+          from: attributes.appname
+          to: resource["service.name"]
+        # Show just the message, not the whole syslog line.
+        - type: move
+          if: attributes.message != nil
+          from: attributes.message
+          to: body
+        # The receiver skips the level when a message has no time, such as before a
+        # device has synced its clock.
+        - type: severity_parser
+          if: attributes.severity != nil
+          parse_from: attributes.severity
+          overwrite_text: true
+          mapping:
+            fatal: 0
+            error3: 1
+            error2: 2
+            error: 3
+            warn: 4
+            info2: 5
+            info: 6
+            debug: 7
+    processors:
+      memory_limiter:
+        check_interval: 5s
+        limit_percentage: 80
+        spike_limit_percentage: 25
+      # Use the time received when a message has none.
+      transform:
+        log_statements:
+        - set(log.time_unix_nano, log.observed_time_unix_nano) where log.time_unix_nano == 0
+    exporters:
+      otlp_http:
+        endpoint: http://seq.seq.svc.cluster.local:5341/ingest/otlp
+        retry_on_failure:
+          max_elapsed_time: 0s
+        sending_queue:
+          batch: {}
+    extensions:
+      health_check:
+        endpoint: ${env:MY_POD_IP}:13133
+    service:
+      extensions: [health_check]
+      pipelines:
+        logs:
+          receivers: [syslog]
+          processors: [memory_limiter, transform]
+          exporters: [otlp_http]
+
+  ports:
+    <<: *no-ports
+    syslog:
+      enabled: true
+      containerPort: 5514
+      servicePort: 514
+      protocol: UDP
+
+  # Puts the address in the pool announced to the router
+  additionalLabels:
+    bgp: blue
+  service:
+    type: LoadBalancer
+    annotations:
+      io.cilium/lb-ipam-ips: 192.168.175.5
+    # IPv4 only: the pool's IPv6 addresses are public, and syslog has no login.
+    ipFamilyPolicy: SingleStack
+    ipFamilies: [IPv4]
+    # Keeps the sender's address
+    externalTrafficPolicy: Local
+
+  serviceAccount:
+    automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
+    seccompProfile:
+      type: RuntimeDefault
+
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
