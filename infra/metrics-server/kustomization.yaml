@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Checks the kubelets' certificates, which needs kubelet-serving-cert-approver.
+# Talos installs that: see control-plane/30-manifests.yaml in the talos repo.
+resources:
+- https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.2/components.yaml
