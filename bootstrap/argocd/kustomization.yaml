@@ -35,8 +35,6 @@ configMapGenerator:
   - dex.config=config/dex-config.yaml
 - name: argocd-rbac-cm
   behavior: merge
-  literals:
-  - policy.default=role:readonly
   files:
   - policy.csv=config/policy.csv
 - name: argocd-cmd-params-cm
