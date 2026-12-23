@@ -3,4 +3,3 @@ kind: Kustomization
 
 resources:
   - https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.1/experimental-install.yaml
-  - resources/internal.gateway.yaml

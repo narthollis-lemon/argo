@@ -21,7 +21,8 @@ kube-prometheus-stack:
   # Grafana Configuration
   grafana:
     enabled: true
-    adminPassword: "prom-operator" # Change this!
+    admin:
+      existingSecret: grafana-admin # from templates/grafana-admin.yaml
 
   # Optional: Disable things you might not need yet to keep it lightweight
   alertmanager:

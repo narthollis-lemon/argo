@@ -2,6 +2,8 @@ acme.cert-manager.io/v1
 acme.cert-manager.io/v1/Challenge
 acme.cert-manager.io/v1/Order
 admissionregistration.k8s.io/v1
+admissionregistration.k8s.io/v1/MutatingAdmissionPolicy
+admissionregistration.k8s.io/v1/MutatingAdmissionPolicyBinding
 admissionregistration.k8s.io/v1/MutatingWebhookConfiguration
 admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy
 admissionregistration.k8s.io/v1/ValidatingAdmissionPolicyBinding

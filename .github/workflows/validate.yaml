@@ -18,7 +18,7 @@ env:
   # Keep in step with the cluster. .github/api-versions.txt also comes from it:
   #   (kubectl api-versions; kubectl api-resources --no-headers \
   #     | awk '{print $(NF-2)"/"$NF}') | sort -u > .github/api-versions.txt
-  KUBE_VERSION: 1.34.1
+  KUBE_VERSION: 1.36.8
 
 jobs:
   render:
@@ -95,7 +95,7 @@ jobs:
           printf '%s\n' 'kind: Cluster' 'apiVersion: kind.x-k8s.io/v1alpha4' \
             'networking: {ipFamily: dual}' > "$RUNNER_TEMP/kind.yaml"
           kind create cluster --wait 120s --config "$RUNNER_TEMP/kind.yaml" \
-            --image kindest/node:v1.34.0@sha256:7416a61b42b1662ca6ca89f02028ac133a309a2a30ba309614e8ec94d976dc5a
+            --image kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
           docker exec kind-control-plane sh -c \
             'mv /etc/kubernetes/manifests/kube-controller-manager.yaml /etc/kubernetes/manifests/kube-scheduler.yaml /root/'
 
