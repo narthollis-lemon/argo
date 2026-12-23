@@ -35,6 +35,10 @@ configMapGenerator:
   behavior: merge
   literals:
   - controller.diff.server.side=true
+  # At info, these log every check of every app. Changes need a restart to apply.
+  - controller.log.level=warn
+  - reposerver.log.level=warn
+  - notificationscontroller.log.level=warn
 
 # Only the built-in admin account logs in, so Dex isn't needed.
 patches:
