@@ -1,0 +1,29 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: seq-letsencrypt
+  namespace: {{ .Release.Namespace }}
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-issuer
+    solvers:
+    - http01:
+        gatewayHTTPRoute:
+          parentRefs:
+          - group: gateway.networking.k8s.io
+            kind: Gateway
+            name: seq
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: seq-moya-lemon-narthollis-net-tls
+  namespace: {{ .Release.Namespace }}
+spec:
+  issuerRef:
+    name: seq-letsencrypt
+  dnsNames:
+  - seq.moya.lemon.narthollis.net
+  secretName: seq-moya-lemon-narthollis-net-tls

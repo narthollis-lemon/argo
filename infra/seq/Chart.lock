@@ -1,0 +1,6 @@
+dependencies:
+- name: seq
+  repository: https://helm.datalust.co
+  version: 2026.2.1
+digest: sha256:c58c4532c0daee8b3e9874ba057e239adf25015ad6186a17ef65f5b4f2b66f88
+generated: "2026-12-23T14:54:27.561002564+10:30"
