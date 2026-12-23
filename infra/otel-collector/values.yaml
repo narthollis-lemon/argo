@@ -30,15 +30,27 @@ pod-logs:
         check_interval: 5s
         limit_percentage: 80
         spike_limit_percentage: 25
-      # Ceph's routine chatter is about 40% of all logs. Its warnings and errors are
+      # Ceph's routine chatter was about 40% of all logs. Its warnings and errors are
       # kept, and Ceph keeps its own history too.
       filter:
         log_conditions:
         # Debug messages in the cluster log
-        - resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, "\\[DBG\\]")
-        # Monitor database messages: 4 is info, and lower numbers are more serious
-        - resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, "^debug \\S+ \\S+ +[4-9] rocksdb:")
-        - resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, "_set_new_cache_sizes")
+        - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, "\\[DBG\\]")'
+        # Database messages: 4 is info, and lower numbers are more serious
+        - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, "^debug \\S+ \\S+ +[4-9] rocksdb:")'
+        # Database statistics tables
+        - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, "^(Uptime\\(secs\\)|Cumulative |Interval |Stalls\\(count\\)|Block cache |AddFile\\(|Flush\\(GB\\)|Blob file count|Estimated pending|Level +Files|Priority +Files|Count: |Min: |Percentiles: )")'
+        - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, "^(\\*\\* .* \\*\\*|-{10,}|\\s*(L[0-9]+|Sum|Int|User|Low|High) +[0-9].*|[\\[(] *[0-9]+, +[0-9]+ [\\])].*|\\s*)$")'
+        # Routine monitor and manager status
+        - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, "_set_new_cache_sizes")'
+        - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, " handle_command mon_command")'
+        - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, "^debug \\S+ \\S+ +0 \\[[a-z_]+ INFO [a-z_]+\\]")'
+        # Rook doesn't use cephadm, so this is always logged
+        - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, "Failed to collect cephadm daemon status: No orchestrator configured")'
+        # Rook checking which manager is active, every 15 seconds
+        - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, " I \\| cephcmd: (Checking mgr_role|successfully checked mgr_role|active mgr is still the same)")'
+        # Log rotation
+        - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and resource.attributes["k8s.container.name"] == "log-collector"'
       # Finds each log's level, and splits structured logs into fields. Anything that
       # doesn't match is left as it is. "_level" is temporary.
       transform:
