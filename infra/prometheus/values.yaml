@@ -10,6 +10,18 @@ kube-prometheus-stack:
       serviceMonitorSelectorNilUsesHelmValues: false
       serviceMonitorNamespaceSelector: {}
 
+      # About 1.5 GB a day. Drops the oldest data early rather than fill the volume.
+      retention: 10d
+      retentionSize: 20GB
+      storageSpec:
+        volumeClaimTemplate:
+          spec:
+            storageClassName: fast-block
+            accessModes: [ReadWriteOnce]
+            resources:
+              requests:
+                storage: 25Gi
+
       # Resources: Adjust based on your cluster size
       resources:
         requests:
@@ -27,6 +39,26 @@ kube-prometheus-stack:
   # Optional: Disable things you might not need yet to keep it lightweight
   alertmanager:
     enabled: true
+    alertmanagerSpec:
+      # Not in Git, so create it by hand on a new cluster, or Alertmanager won't start.
+      # Paste the Discord webhook URL, then press Ctrl-D twice:
+      #   kubectl -n monitoring create secret generic alertmanager-discord --from-file=webhook-url=/dev/stdin
+      secrets:
+      - alertmanager-discord
+    config:
+      route:
+        receiver: discord
+        routes:
+        # Watchdog always fires, and InfoInhibitor only exists to mute other alerts.
+        - receiver: "null"
+          matchers:
+          - severity =~ "none|info"
+      receivers:
+      - name: "null"
+      - name: discord
+        discord_configs:
+        - webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord/webhook-url
+          send_resolved: true
 
   # Cilium replaces kube-proxy, so there is nothing to scrape
   kubeProxy:
