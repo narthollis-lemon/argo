@@ -4,6 +4,13 @@ metadata:
   name: freshrss
 spec:
   revisionHistoryLimit: 2
+  # Stop the old pod first, as only one node can use the volume. Recreate would do
+  # too, but the API server rejects changing to it in one step.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/component: server
