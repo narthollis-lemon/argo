@@ -24,7 +24,9 @@ configMapGenerator:
 - name: argocd-cm
   behavior: merge
   literals:
-  - timeout.reconciliation=15s
+  # GitHub's webhook reports pushes right away, so this is only a fallback. Changes need
+  # a restart to apply.
+  - timeout.reconciliation=180s
   - application.resourceTrackingMethod=annotation
   #- admin.enabled=false
   - statusbadge.enabled=true
