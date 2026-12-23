@@ -30,10 +30,11 @@ pod-logs:
         check_interval: 5s
         limit_percentage: 80
         spike_limit_percentage: 25
-      # Ceph's routine chatter was about 40% of all logs. Its warnings and errors are
-      # kept, and Ceph keeps its own history too.
       filter:
         log_conditions:
+        # Ceph's routine chatter was about 40% of all logs. Its warnings and errors are
+        # kept, and Ceph keeps its own history too.
+        #
         # Debug messages in the cluster log
         - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, "\\[DBG\\]")'
         # Database messages: 4 is info, and lower numbers are more serious
@@ -51,6 +52,9 @@ pod-logs:
         - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, " I \\| cephcmd: (Checking mgr_role|successfully checked mgr_role|active mgr is still the same)")'
         # Log rotation
         - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and resource.attributes["k8s.container.name"] == "log-collector"'
+        # Successful health checks, from Kubernetes and from Frigate itself
+        - 'IsMatch(log.body, "\" [23][0-9]{2} .*\"kube-probe/")'
+        - 'resource.attributes["k8s.namespace.name"] == "frigate" and IsMatch(log.body, " 127\\.0\\.0\\.1 - - \\[[^]]+\\] \"\" 400 0 ")'
       # Finds each log's level, and splits structured logs into fields. Anything that
       # doesn't match is left as it is. "_level" is temporary.
       transform:
@@ -59,6 +63,11 @@ pod-logs:
         # Colour codes
         - statements:
           - replace_pattern(log.body, "\\x1b\\[[0-9;]*m", "")
+          # Keys in web addresses. "r" is the key in SABnzbd's RSS feeds.
+          - replace_pattern(log.body, "([?&](?i:apikey|api_key|token|access_token|password|passkey|x-plex-token)=)[^&\\s\"]+", "$${1}***")
+          - replace_pattern(log.body, "(/rss\\?[^\\s\"]*&r=)[^&\\s\"]+", "$${1}***")
+          # Frigate adds a second time to every line
+          - replace_pattern(log.body, "^[0-9-]{10} [0-9:]{8}\\.[0-9]{9}  ", "")
         # JSON
         - conditions:
           - IsMatch(log.body, "^\\{.*\\}\\s*$")
@@ -107,17 +116,42 @@ pod-logs:
           - IsMatch(log.body, "^(cluster|audit) [0-9]{4}-[^ ]+ .* \\[(INF|WRN|ERR|SEC)\\] ")
           statements:
           - merge_maps(log.attributes, ExtractPatterns(log.body, " \\[(?P<_level>INF|WRN|ERR|SEC)\\] "), "upsert")
+        # Web access logs: 10.0.0.1 - - [23/Dec/2026:06:48:12 +0000] "GET / HTTP/1.1" 200 447 "-" "Firefox"
+        - conditions:
+          - IsMatch(log.body, "^[^ ]+ [^ ]+ [^ ]+ \\[[^]]+\\] \"[A-Z]+ [^ ]+ [^\"]*\" [0-9]{3} ")
+          statements:
+          - merge_maps(log.attributes, ExtractPatterns(log.body, "^(?P<client>[^ ]+) [^ ]+ [^ ]+ \\[[^]]+\\] \"(?P<method>[A-Z]+) (?P<path>[^ ]+) [^\"]*\" (?P<status>[0-9]{3}) "), "upsert")
+          - merge_maps(log.attributes, ExtractPatterns(log.body, "\" [0-9]{3} [^ ]+ \"[^\"]*\" \"(?P<user_agent>[^\"]*)\""), "upsert")
+          # Behind Traefik, "client" is Traefik. This is the real one, where it's logged.
+          - merge_maps(log.attributes, ExtractPatterns(log.body, "\" \"(?P<forwarded_for>[0-9a-fA-F:.]{3,}[^\"]*)\"( |$)"), "upsert")
+          - set(log.attributes["status"], Int(log.attributes["status"]))
+          - set(log.attributes["_level"], "info")
+          - set(log.attributes["_level"], "warn") where log.attributes["status"] >= 400
+          - set(log.attributes["_level"], "error") where log.attributes["status"] >= 500
+          - set(log.body, Concat([log.attributes["method"], log.attributes["path"], String(log.attributes["status"])], " "))
+        # Frigate: [2026-12-22 23:58:32] frigate.app                    INFO    : message
+        - conditions:
+          - IsMatch(log.body, "^\\[[0-9-]{10} [0-9:]{8}\\] [^ ]+ +[A-Z]+ +:\\s")
+          statements:
+          - merge_maps(log.attributes, ExtractPatterns(log.body, "^\\[[^]]+\\] (?P<logger>[^ ]+) +(?P<_level>[A-Z]+) +:\\s"), "upsert")
+          - replace_pattern(log.body, "^\\[[^]]+\\] [^ ]+ +[A-Z]+ +:\\s", "")
         # Anything else with a level near the start, such as [Info], | INFO | or ::INFO::
         - conditions:
           - log.attributes["_level"] == nil
           statements:
           - merge_maps(log.attributes, ExtractPatterns(log.body, "^.{0,45}?(?:\\[|\\| ?|::|\\t)(?P<_level>(?i:trace|debug|info|warning|warn|error|fatal|critical))(?:\\]| *\\||::|\\t)"), "upsert")
-          - merge_maps(log.attributes, ExtractPatterns(log.body, "^\\[?[0-9][0-9TZ:.-]+ (?P<_level>TRC|DBG|INF|WRN|ERR|FTL)\\b"), "upsert")
+          - merge_maps(log.attributes, ExtractPatterns(log.body, "^\\[?[0-9][0-9TZ:.-]+ (?P<_level>TRC|VRB|DBG|INF|WRN|ERR|FTL)\\b"), "upsert")
+          # The level has its own field now, and Seq shows the time, so remove them from the
+          # message. Used by Sonarr, Radarr and Lidarr, then Seq, Traefik and SABnzbd.
+          - replace_pattern(log.body, "^\\[(Trace|Debug|Info|Warn|Error|Fatal)\\] ", "")
+          - replace_pattern(log.body, "^\\[[0-9:]{8} (VRB|DBG|INF|WRN|ERR|FTL)\\] ", "")
+          - replace_pattern(log.body, "^[0-9-]{10}T[0-9:.]+Z (TRC|DBG|INF|WRN|ERR|FTL) ", "")
+          - replace_pattern(log.body, "^[0-9-]{10} [0-9:,]+::(DEBUG|INFO|WARNING|ERROR|CRITICAL)::", "")
         - conditions:
           - log.attributes["_level"] != nil
           statements:
           - set(log.severity_text, ToLowerCase(String(log.attributes["_level"])))
-          - set(log.severity_number, SEVERITY_NUMBER_TRACE) where IsMatch(log.severity_text, "^(trace|trc)$")
+          - set(log.severity_number, SEVERITY_NUMBER_TRACE) where IsMatch(log.severity_text, "^(trace|trc|vrb)$")
           - set(log.severity_number, SEVERITY_NUMBER_DEBUG) where IsMatch(log.severity_text, "^(debug|dbg|d)$")
           - set(log.severity_number, SEVERITY_NUMBER_INFO) where IsMatch(log.severity_text, "^(info|information|inf|notice|i|n)$")
           - set(log.severity_number, SEVERITY_NUMBER_WARN) where IsMatch(log.severity_text, "^(warn|warning|wrn|w)$")
