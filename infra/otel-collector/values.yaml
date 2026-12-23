@@ -21,6 +21,20 @@ pod-logs:
   alternateConfig:
     receivers:
       file_log:
+        operators:
+        # The same as the chart's own, which this list replaces
+        - id: container-parser
+          type: container
+          max_log_size: 102400
+        # Joins stack traces to the message they belong to. These apps start every new
+        # message with its level, such as [Error].
+        - id: join-stack-traces
+          type: recombine
+          if: resource["k8s.container.name"] in ["sonarr", "radarr", "lidarr"]
+          combine_field: body
+          is_first_entry: body matches "^(\\x1b\\[[0-9;]*m)*\\[(Trace|Debug|Info|Warn|Error|Fatal)\\] "
+          max_unmatched_batch_size: 1
+          max_log_size: 102400
         retry_on_failure:
           enabled: true
           # Keep trying while Seq is down, rather than dropping logs after 5 minutes.
