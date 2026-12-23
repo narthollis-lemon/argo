@@ -1,0 +1,40 @@
+seerr-chart:
+  fullnameOverride: seerr
+
+  extraEnv:
+  - name: TZ
+    value: Australia/Adelaide
+
+  serviceAccount:
+    automount: false
+
+  # Seerr only supports one replica, and keeps its settings and SQLite database here.
+  config:
+    persistence:
+      storageClass: fast-block
+      size: 1Gi
+
+  probes:
+    # The Pi is slow to start things.
+    startupProbe:
+      httpGet:
+        path: /api/v1/settings/public
+        port: http
+      periodSeconds: 5
+      timeoutSeconds: 5
+      failureThreshold: 60
+    livenessProbe:
+      initialDelaySeconds: 0
+      periodSeconds: 60
+      timeoutSeconds: 5
+    readinessProbe:
+      initialDelaySeconds: 0
+      periodSeconds: 15
+      timeoutSeconds: 5
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
