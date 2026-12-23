@@ -1,0 +1,36 @@
+# Generates the secret GitHub signs Argo CD's webhooks with, once. It's here rather than
+# in bootstrap/argocd so that Argo CD can be installed before External Secrets.
+# The same value has to be set on the webhook in GitHub.
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: argocd-github-webhook
+  namespace: argocd
+spec:
+  length: 42
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: argocd-github-webhook
+  namespace: argocd
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: argocd-github-webhook
+    template:
+      metadata:
+        labels:
+          # Argo CD only reads secrets with this label
+          app.kubernetes.io/part-of: argocd
+      data:
+        secret: "{{ `{{ .password }}` }}"
+  dataFrom:
+  - sourceRef:
+      generatorRef:
+        apiVersion: generators.external-secrets.io/v1alpha1
+        kind: Password
+        name: argocd-github-webhook

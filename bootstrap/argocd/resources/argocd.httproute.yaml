@@ -9,6 +9,18 @@ spec:
       name: argocd
       sectionName: https-gw
   rules:
+    # GitHub calls this from the internet, so it isn't limited to the home network.
+    - matches:
+      - path:
+          type: Exact
+          value: /api/webhook
+        method: POST
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: argocd-server
+          port: 443
+          weight: 1
     - matches:
       - path:
           type: PathPrefix
@@ -19,6 +31,11 @@ spec:
           set:
           - name: X-Robots-Tag
             value: "noindex, nofollow"
+      - type: ExtensionRef
+        extensionRef:
+          group: traefik.io
+          kind: Middleware
+          name: local-network
       backendRefs:
         - group: ""
           kind: Service
