@@ -9,4 +9,4 @@ resources:
 
 images:
 - name: lscr.io/linuxserver/radarr
-  newTag: 7.0.3
+  newTag: 7.1.2
