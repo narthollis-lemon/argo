@@ -104,12 +104,11 @@ rook-ceph-cluster:
         osd_deep_scrub_interval: "2419200" # 28 days
 
     healthCheck:
-      # Unmute AUTH_INSECURE_CLIENT_KEY_TYPE once every node has been drained and
-      # the old aes CSI keys are gone. The other two stay until aes is disallowed.
+      # The two muted warnings stay until aes is disallowed (allowedCiphers).
       # Set "policy: unmute" to do that: removing an entry leaves it muted.
       muteHealthWarning:
         AUTH_INSECURE_CLIENT_KEY_TYPE:
-          policy: mute
+          policy: unmute
         AUTH_INSECURE_KEYS_ALLOWED:
           policy: mute
         AUTH_INSECURE_KEYS_CREATABLE:
@@ -125,8 +124,9 @@ rook-ceph-cluster:
         csi:
           keyRotationPolicy: KeyGeneration
           keyGeneration: 2
-          # Existing mounts use the old keys until their node is drained.
-          keepPriorKeyCountMax: 1
+          # Set this to 1 before rotating again, so existing mounts keep working
+          # until they're remounted.
+          keepPriorKeyCountMax: 0
           keyType: aes256k
         rbdMirrorPeer:
           keyRotationPolicy: KeyGeneration
