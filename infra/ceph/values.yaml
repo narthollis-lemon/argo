@@ -85,7 +85,7 @@ rook-ceph-cluster:
   # Ceph at the same time.
   cephImage:
     repository: quay.io/ceph/ceph
-    tag: v20.2.6-20261219
+    tag: v21.2.2-20261219
 
   toolbox:
     # Debugging Toolbxox https://rook.io/docs/rook/latest-release/Troubleshooting/ceph-common-issues/#tools-in-the-rook-toolbox
