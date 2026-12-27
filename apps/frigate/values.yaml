@@ -116,6 +116,12 @@ frigate:
           enabled: true
           motion:
             days: 7
+        motion:
+          mask:
+            wall:
+              friendly_name: wall
+              enabled: true
+              coordinates: "0.998,0.845,0.797,0.97,0.163,0.972,0.001,0.89,0,1,1,1"
 
     lpr:
       enabled: true
