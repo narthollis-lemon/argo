@@ -22,6 +22,22 @@ kube-prometheus-stack:
               requests:
                 storage: 25Gi
 
+      # etcd isn't a pod on Talos, so find it through the control plane nodes. The
+      # port is opened by control-plane/20-etcd.yaml in the talos repo.
+      # Don't add labels that differ by node: the quorum alerts would then count each
+      # member as its own cluster.
+      additionalScrapeConfigs:
+      - job_name: kube-etcd # the chart's etcd alerts match on this name
+        kubernetes_sd_configs:
+        - role: node
+        relabel_configs:
+        - source_labels: [__meta_kubernetes_node_labelpresent_node_role_kubernetes_io_control_plane]
+          regex: "true"
+          action: keep
+        - source_labels: [__meta_kubernetes_node_address_InternalIP]
+          target_label: __address__
+          replacement: $1:2381
+
       # Resources: Adjust based on your cluster size
       resources:
         requests:
@@ -69,6 +85,14 @@ kube-prometheus-stack:
     enabled: false
   kubeScheduler:
     enabled: false
+
+  # Scraped by additionalScrapeConfigs above. Enabled for its alerts and dashboard.
+  kubeEtcd:
+    enabled: true
+    service:
+      enabled: false
+    serviceMonitor:
+      enabled: false
 
   # These are the "helpers" that scrape cluster data
   kubeStateMetrics:
