@@ -35,6 +35,9 @@ traefik:
   #     enabled: true
 
   service:
+    annotations:
+      # Only what's listed is assigned, so keep the IPv4 address here too.
+      io.cilium/lb-ipam-ips: "192.168.175.3,2403:581c:2a42:1000::1,2404:e80:a3fa:1000::1"
     labels:
       bgp: blue
     spec:

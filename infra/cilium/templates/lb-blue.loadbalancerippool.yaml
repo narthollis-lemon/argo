@@ -7,6 +7,7 @@ metadata:
 spec:
   blocks:
   - cidr: "2403:581c:2a42:1000::/64"
+  - cidr: "2404:e80:a3fa:1000::/64"
   - cidr: "192.168.175.0/24"
   serviceSelector:
     matchExpressions:
