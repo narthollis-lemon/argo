@@ -1,0 +1,22 @@
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: net-narthollis-www
+  namespace: SET_BY_ARGO
+spec:
+  endpoints:
+  - dnsName: narthollis.net
+    recordType: A
+    recordTTL: 300
+    targets:
+    - 87.121.94.175
+  - dnsName: narthollis.net
+    recordType: AAAA
+    recordTTL: 300
+    targets:
+    - 2404:e80:a3fa:1000::1
+  - dnsName: www.narthollis.net
+    recordType: CNAME
+    recordTTL: 7200
+    targets:
+    - narthollis.net

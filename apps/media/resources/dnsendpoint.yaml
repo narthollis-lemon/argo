@@ -1,0 +1,17 @@
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: media
+  namespace: media
+spec:
+  endpoints:
+  - dnsName: media.moya.lemon.narthollis.net
+    recordType: AAAA
+    recordTTL: 300
+    targets:
+    - 2404:e80:a3fa:1000::1
+  - dnsName: profilarr.media.moya.lemon.narthollis.net
+    recordType: CNAME
+    recordTTL: 300
+    targets:
+    - media.moya.lemon.narthollis.net
