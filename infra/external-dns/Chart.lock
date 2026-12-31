@@ -1,0 +1,6 @@
+dependencies:
+- name: external-dns
+  repository: https://kubernetes-sigs.github.io/external-dns
+  version: 1.24.0
+digest: sha256:9cc0a0c1f1e68be6a5bc78807119450005418923835e2d3c455e4504e5456ace
+generated: "2026-12-31T10:43:58.573326535+10:30"

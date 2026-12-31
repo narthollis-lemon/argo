@@ -1,0 +1,10 @@
+apiVersion: v2
+name: external-dns
+description: Manages Route 53 records from DNSEndpoint resources
+type: application
+version: 0.1.0
+
+dependencies:
+  - name: external-dns
+    repository: https://kubernetes-sigs.github.io/external-dns
+    version: 1.24.0

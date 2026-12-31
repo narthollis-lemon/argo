@@ -1,0 +1,59 @@
+external-dns:
+  fullnameOverride: external-dns
+
+  # Records come only from DNSEndpoint resources. The Gateways all report Traefik's
+  # LAN address, so records made from them would be wrong for the public sites.
+  sources:
+  - crd
+
+  domainFilters:
+  - narthollis.net
+  # AWS needs this record to let external-dns log in, so it's managed by hand.
+  excludeDomains:
+  - oidc.moya.lemon.narthollis.net
+  managedRecordTypes:
+  - A
+  - AAAA
+
+  # Deletes a record when its DNSEndpoint goes, but only ones it owns. Records made
+  # by hand have no ownership TXT record, so they're left alone.
+  policy: sync
+  registry: txt
+  txtOwnerId: moya
+  # Don't change this: existing records would lose their owner. The dot keeps the
+  # one for narthollis.net itself inside the zone.
+  txtPrefix: "%{record_type}-extdns."
+
+  extraArgs:
+    zone-id-filter: Z05213652UGK6R57H7E1Z
+
+  # AWS trusts this service account (aws/moya-route53.cfn.yaml)
+  env:
+  - name: AWS_REGION
+    value: us-east-1
+  - name: AWS_ROLE_ARN
+    value: arn:aws:iam::847454878760:role/moya-external-dns
+  - name: AWS_WEB_IDENTITY_TOKEN_FILE
+    value: /var/run/secrets/aws/token
+  extraVolumes:
+  - name: aws-token
+    projected:
+      sources:
+      - serviceAccountToken:
+          audience: sts.amazonaws.com
+          expirationSeconds: 3600
+          path: token
+  extraVolumeMounts:
+  - name: aws-token
+    mountPath: /var/run/secrets/aws
+    readOnly: true
+
+  serviceMonitor:
+    enabled: true
+
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 128Mi

@@ -1,0 +1,30 @@
+# AWS trusts this account to change challenge records (aws/moya-route53.cfn.yaml).
+# cert-manager makes short-lived tokens for it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: route53-dns01
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: route53-dns01-tokenrequest
+rules:
+  - apiGroups: [""]
+    resources: [serviceaccounts/token]
+    resourceNames: [route53-dns01]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: route53-dns01-tokenrequest
+subjects:
+  - kind: ServiceAccount
+    name: cert-manager
+    namespace: cert-manager
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: route53-dns01-tokenrequest
