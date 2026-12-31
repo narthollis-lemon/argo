@@ -63,7 +63,7 @@ Resources:
     Type: AWS::IAM::Role
     Properties:
       RoleName: moya-external-dns
-      Description: external-dns on moya, for A and AAAA records
+      Description: external-dns on moya, for A, AAAA and CNAME records
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -92,7 +92,7 @@ Resources:
                 Resource: !Sub arn:aws:route53:::hostedzone/${HostedZoneId}
                 Condition:
                   ForAllValues:StringEquals:
-                    route53:ChangeResourceRecordSetsRecordTypes: [A, AAAA, TXT]
+                    route53:ChangeResourceRecordSetsRecordTypes: [A, AAAA, CNAME, TXT]
               # AWS needs the issuer's record to let external-dns log in, so a bad
               # change to it couldn't be put right from the cluster.
               - Effect: Deny

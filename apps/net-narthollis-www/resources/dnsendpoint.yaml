@@ -15,3 +15,8 @@ spec:
     recordTTL: 300
     targets:
     - 2404:e80:a3fa:1000::1
+  - dnsName: www.narthollis.net
+    recordType: CNAME
+    recordTTL: 7200
+    targets:
+    - narthollis.net
