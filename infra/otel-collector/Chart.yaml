@@ -8,8 +8,8 @@ dependencies:
   - name: opentelemetry-collector
     alias: pod-logs
     repository: https://open-telemetry.github.io/opentelemetry-helm-charts
-    version: 0.185.0
+    version: 0.185.1
   - name: opentelemetry-collector
     alias: syslog
     repository: https://open-telemetry.github.io/opentelemetry-helm-charts
-    version: 0.185.0
+    version: 0.185.1
