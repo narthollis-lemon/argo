@@ -11,6 +11,7 @@ resources:
 - resources/argocd-view.clusterrole.yaml # setup some cluster roles tagged for aggregation into default bindings
 - resources/moya-cluster.secret.yaml
 - resources/argocd.gateway.yaml
+- resources/argocd.dnsendpoint.yaml
 - resources/argocd-letsencrypt.issuer.yaml
 - resources/argocd-public.certificate.yaml
 - resources/argocd.issuer.yaml

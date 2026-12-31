@@ -1,0 +1,17 @@
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: freshrss
+  namespace: freshrss
+spec:
+  endpoints:
+  - dnsName: freshrss.narthollis.net
+    recordType: A
+    recordTTL: 300
+    targets:
+    - 87.121.94.175
+  - dnsName: freshrss.narthollis.net
+    recordType: AAAA
+    recordTTL: 300
+    targets:
+    - 2404:e80:a3fa:1000::1

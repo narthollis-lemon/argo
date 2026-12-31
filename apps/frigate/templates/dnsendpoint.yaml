@@ -1,0 +1,12 @@
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: frigate
+  namespace: {{ .Release.Namespace }}
+spec:
+  endpoints:
+  - dnsName: cameras.moya.lemon.narthollis.net
+    recordType: A
+    recordTTL: 300
+    targets:
+    - 192.168.175.4
