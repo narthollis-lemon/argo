@@ -1,0 +1,26 @@
+# Generates the key that encrypts Pocket ID's signing keys and stored secrets, once.
+# Don't delete or replace it: Pocket ID can't start on its existing data without it.
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: pocket-id-encryption-key
+spec:
+  length: 42
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pocket-id-encryption-key
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pocket-id-encryption-key
+  dataFrom:
+  - sourceRef:
+      generatorRef:
+        apiVersion: generators.external-secrets.io/v1alpha1
+        kind: Password
+        name: pocket-id-encryption-key

@@ -1,0 +1,11 @@
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: pocket-id
+spec:
+  endpoints:
+  - dnsName: auth.moya.lemon.narthollis.net
+    recordType: AAAA
+    recordTTL: 300
+    targets:
+    - 2404:e80:a3fa:1000::1
