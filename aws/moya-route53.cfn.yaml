@@ -1,0 +1,111 @@
+# Lets service accounts on moya use Route 53 without stored keys: AWS trusts the
+# cluster's OIDC issuer (infra/oidc-wif), and each role trusts one service account.
+#
+# Argo CD doesn't apply this. After changing it:
+#   aws cloudformation deploy --region us-east-1 --stack-name moya-route53 \
+#     --template-file aws/moya-route53.cfn.yaml --capabilities CAPABILITY_NAMED_IAM
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Route 53 access for the moya Kubernetes cluster
+
+Parameters:
+  HostedZoneId:
+    Type: String
+    Default: Z05213652UGK6R57H7E1Z # narthollis.net
+
+Resources:
+  OidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      # The trailing slash is part of the issuer in the cluster's tokens, so it's
+      # also in the condition keys below.
+      Url: https://oidc.moya.lemon.narthollis.net/
+      ClientIdList:
+        - sts.amazonaws.com
+
+  CertManagerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: moya-cert-manager
+      Description: cert-manager on moya, for DNS-01 challenges
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref OidcProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                oidc.moya.lemon.narthollis.net/:aud: sts.amazonaws.com
+                oidc.moya.lemon.narthollis.net/:sub: system:serviceaccount:cert-manager:route53-dns01
+      Policies:
+        - PolicyName: route53-dns01
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: route53:GetChange
+                Resource: arn:aws:route53:::change/*
+              - Effect: Allow
+                Action: route53:ListResourceRecordSets
+                Resource: !Sub arn:aws:route53:::hostedzone/${HostedZoneId}
+              # Only challenge records
+              - Effect: Allow
+                Action: route53:ChangeResourceRecordSets
+                Resource: !Sub arn:aws:route53:::hostedzone/${HostedZoneId}
+                Condition:
+                  ForAllValues:StringEquals:
+                    route53:ChangeResourceRecordSetsRecordTypes: [TXT]
+                  ForAllValues:StringLike:
+                    route53:ChangeResourceRecordSetsNormalizedRecordNames: ["_acme-challenge.*"]
+
+  ExternalDnsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: moya-external-dns
+      Description: external-dns on moya, for A and AAAA records
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref OidcProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                oidc.moya.lemon.narthollis.net/:aud: sts.amazonaws.com
+                oidc.moya.lemon.narthollis.net/:sub: system:serviceaccount:external-dns:external-dns
+      Policies:
+        - PolicyName: route53-records
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: route53:ListHostedZones
+                Resource: "*"
+              - Effect: Allow
+                Action: route53:ListResourceRecordSets
+                Resource: !Sub arn:aws:route53:::hostedzone/${HostedZoneId}
+              # TXT is for its ownership records
+              - Effect: Allow
+                Action: route53:ChangeResourceRecordSets
+                Resource: !Sub arn:aws:route53:::hostedzone/${HostedZoneId}
+                Condition:
+                  ForAllValues:StringEquals:
+                    route53:ChangeResourceRecordSetsRecordTypes: [A, AAAA, TXT]
+              # AWS needs the issuer's record to let external-dns log in, so a bad
+              # change to it couldn't be put right from the cluster.
+              - Effect: Deny
+                Action: route53:ChangeResourceRecordSets
+                Resource: "*"
+                Condition:
+                  ForAnyValue:StringLike:
+                    route53:ChangeResourceRecordSetsNormalizedRecordNames:
+                      - oidc.moya.lemon.narthollis.net
+                      - "_acme-challenge.*"
+
+Outputs:
+  CertManagerRoleArn:
+    Value: !GetAtt CertManagerRole.Arn
+  ExternalDnsRoleArn:
+    Value: !GetAtt ExternalDnsRole.Arn

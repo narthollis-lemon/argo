@@ -15,9 +15,8 @@ spec:
         route53:
           region: us-east-1
           hostedZoneID: "Z05213652UGK6R57H7E1Z"
-          accessKeyIDSecretRef:
-            name: narthollis-net-route53-credentials
-            key: access-key-id
-          secretAccessKeySecretRef:
-            name: narthollis-net-route53-credentials
-            key: secret-access-key
+          role: arn:aws:iam::847454878760:role/moya-cert-manager
+          auth:
+            kubernetes:
+              serviceAccountRef:
+                name: route53-dns01

@@ -6,6 +6,7 @@ namespace: cert-manager
 resources:
 - https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml
 - resources/narthollis-net.clusterissuer.yaml
+- resources/route53-dns01.rbac.yaml
 
 patches:
 - target:
