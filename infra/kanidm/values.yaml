@@ -9,6 +9,10 @@ appNamespaces:
 - argocd
 
 kaniop:
+  # Keep the same as the chart's version. Renovate updates both together.
+  image:
+    repository: ghcr.io/pando85/kaniop
+    tag: 0.27.2
   # Argo CD applies the CRDs
   crdApply:
     enabled: false

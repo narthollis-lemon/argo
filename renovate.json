@@ -58,6 +58,10 @@
             "groupName": "profilarr"
         },
         {
+            "matchPackageNames": ["ghcr.io/pando85/**"],
+            "groupName": "kaniop"
+        },
+        {
             "matchPackageNames": ["lscr.io/linuxserver/lidarr"],
             "allowedVersions": "<8.0.0"
         },
