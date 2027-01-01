@@ -1,0 +1,46 @@
+# Secrets come from AUTHELIA_*_FILE variables in resources/deployment.yaml.
+# Options: https://www.authelia.com/configuration/prologue/introduction/
+theme: auto
+
+log:
+  level: info
+  format: json
+
+server:
+  # It writes to the image's filesystem, which is read-only. Kubernetes has its own probes.
+  disable_healthcheck: true
+
+authentication_backend:
+  # The file is a read-only secret, made by resources/users.yaml
+  file:
+    path: /users/users.yml
+  password_reset:
+    disable: true
+  password_change:
+    disable: true
+
+access_control:
+  default_policy: two_factor
+
+totp:
+  issuer: auth.moya.lemon.narthollis.net
+
+# Kept in memory, so a restart signs everyone out
+session:
+  cookies:
+  - domain: moya.lemon.narthollis.net
+    authelia_url: https://auth.moya.lemon.narthollis.net
+    inactivity: 2 hours
+    expiration: 12 hours
+    # With "Remember me" ticked
+    remember_me: 30 days
+
+storage:
+  local:
+    path: /data/db.sqlite3
+
+# Instead of email. Adding a second factor needs a code from here:
+#   kubectl -n authelia exec deploy/authelia -- cat /data/notification.txt
+notifier:
+  filesystem:
+    filename: /data/notification.txt

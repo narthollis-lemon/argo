@@ -1,0 +1,38 @@
+# Generates the login password in the cluster, once. Authelia only gets its hash. To read it:
+#   kubectl -n authelia get secret authelia-users -o jsonpath='{.data.password}' | base64 -d
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: authelia-users
+spec:
+  # bcrypt ignores anything past 72
+  length: 42
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: authelia-users
+spec:
+  # Changes here don't reach a secret that already exists
+  refreshPolicy: CreatedOnce
+  target:
+    name: authelia-users
+    template:
+      data:
+        password: "{{ .password }}"
+        users.yml: |
+          users:
+            narthollis:
+              displayname: Nicholas
+              password: '{{ .password | bcrypt }}'
+              groups:
+              - admins
+  dataFrom:
+  - sourceRef:
+      generatorRef:
+        apiVersion: generators.external-secrets.io/v1alpha1
+        kind: Password
+        name: authelia-users
