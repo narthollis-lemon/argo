@@ -12,6 +12,10 @@ kaniop:
   # Argo CD applies the CRDs
   crdApply:
     enabled: false
+  # The chart's own role lets it run commands in any pod and change any secret. Ours is in
+  # templates/rbac.yaml
+  rbac:
+    create: false
   logging:
     format: json
   resources:
