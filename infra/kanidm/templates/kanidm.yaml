@@ -6,6 +6,8 @@ metadata:
 spec:
   # Can't be changed later. Nothing else should use this name, or a name under it.
   domain: auth.moya.lemon.narthollis.net
+  domainAppearance:
+    displayName: Moya Authentication
   image: {{ .Values.image }}
   tlsSecretName: kanidm-tls
   replicaGroups:
