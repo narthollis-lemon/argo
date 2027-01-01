@@ -1,0 +1,40 @@
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmOAuth2Client
+metadata:
+  name: grafana
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  kanidmRef:
+    name: kanidm
+    namespace: kanidm
+  displayname: Grafana
+  origin: https://grafana.moya.lemon.narthollis.net
+  redirectUrl:
+  - https://grafana.moya.lemon.narthollis.net/login/generic_oauth
+  preferShortUsername: true
+  # No client secret: PKCE is used instead
+  public: true
+  scopeMap:
+  {{- range list "grafana-admins" "grafana-viewers" }}
+  - group: {{ . }}
+    scopes: [openid, profile, email, groups_name]
+  {{- end }}
+{{- range $name, $description := dict "grafana-admins" "Full access to Grafana" "grafana-viewers" "Read-only access to Grafana" }}
+---
+# What each group can do is role_attribute_path in values.yaml
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmGroup
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  kanidmRef:
+    name: kanidm
+    namespace: kanidm
+  description: {{ $description }}
+  entryManagedBy: user-admins
+{{- end }}
