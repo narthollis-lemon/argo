@@ -1,0 +1,11 @@
+# Kanidm's supported way to change how its pages look. Named after its contents, so that a
+# change restarts Kanidm, which otherwise wouldn't see it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kanidm.themeName" . }}
+  namespace: {{ .Release.Namespace }}
+binaryData:
+  override.css: {{ .Files.Get "theme/override.css" | b64enc }}
+  # Only the Latin characters, to keep it small
+  inter.woff2: {{ .Files.Get "theme/inter.woff2" | b64enc }}
