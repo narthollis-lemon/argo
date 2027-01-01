@@ -36,6 +36,17 @@ spec:
       values:
       {{- toYaml $.Values.appNamespaces | nindent 6 }}
   {{- end }}
+  volumes:
+  - name: theme
+    configMap:
+      name: {{ include "kanidm.themeName" . }}
+  volumeMounts:
+  {{- range list "override.css" "inter.woff2" }}
+  - name: theme
+    mountPath: /hpkg/{{ . }}
+    subPath: {{ . }}
+    readOnly: true
+  {{- end }}
   securityContext:
     runAsNonRoot: true
     runAsUser: 389

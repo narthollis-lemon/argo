@@ -1,0 +1,152 @@
+/* Matches narthollis.net: the tabi theme with its lavender skin */
+@font-face {
+  font-family: Inter;
+  src: url("/pkg/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --site-accent: #9055d8;
+  --site-accent-rgb: 144, 85, 216;
+  --site-on-accent: white;
+  --site-background: white;
+  --site-raised: #f0f0f0;
+  --site-divider: #d7d7d7;
+  --site-text: #222226;
+  --site-heading: #313333;
+  --site-muted: #5b5b65;
+}
+
+[data-bs-theme="dark"] {
+  --site-accent: #cba2e8;
+  --site-accent-rgb: 203, 162, 232;
+  --site-on-accent: black;
+  --site-background: #1f1f1f;
+  --site-raised: #2f2f2f;
+  --site-divider: #4a4a4a;
+  --site-text: #d4d4d4;
+  --site-heading: #eceeef;
+  --site-muted: #b0b0b0;
+}
+
+:root,
+[data-bs-theme="dark"] {
+  --bs-body-font-family: Inter, Helvetica, Arial, sans-serif;
+  --bs-body-bg: var(--site-background);
+  --bs-body-color: var(--site-text);
+  --bs-heading-color: var(--site-heading);
+  --bs-border-color: var(--site-divider);
+  --bs-tertiary-bg: var(--site-raised);
+  --bs-link-color-rgb: var(--site-accent-rgb);
+  --bs-link-hover-color-rgb: var(--site-accent-rgb);
+  --bs-focus-ring-color: rgba(var(--site-accent-rgb), 0.35);
+}
+
+h1, h2, h3, h4, h5 {
+  font-weight: 550;
+}
+
+main a:not(.btn, .stretched-link, .side-menu-item, .nav-link, .dropdown-item) {
+  text-decoration: none;
+}
+
+main a:not(.btn, .stretched-link, .side-menu-item, .nav-link, .dropdown-item):hover {
+  background-color: var(--site-accent);
+  color: var(--site-on-accent);
+}
+
+/* Top bar and footer */
+.navbar,
+.footer {
+  background-color: transparent !important;
+}
+
+nav a.navbar-brand,
+nav a.navbar-brand:hover {
+  color: var(--site-accent);
+  font-size: 1.7rem;
+}
+
+.navbar-brand .navbar-toggler-img {
+  display: none;
+}
+
+.navbar-brand .ps-2 {
+  padding-left: 0 !important;
+}
+
+.navbar .nav-link {
+  color: var(--site-text);
+}
+
+.navbar .nav-link:hover {
+  background-color: var(--site-accent);
+  color: var(--site-on-accent);
+}
+
+/* The site's icon in place of Kanidm's crab */
+.kanidm_logo {
+  width: 7em;
+  height: 7em;
+  margin-bottom: 0.5rem;
+  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='50%25' x='50%25' dominant-baseline='central' text-anchor='middle' font-size='80'%3E👾%3C/text%3E%3C/svg%3E");
+}
+
+.form-signin h3 {
+  color: var(--site-accent);
+  font-weight: 450;
+}
+
+/* Controls */
+.btn-primary {
+  --bs-btn-bg: var(--site-accent);
+  --bs-btn-border-color: var(--site-accent);
+  --bs-btn-color: var(--site-on-accent);
+  --bs-btn-hover-bg: var(--site-accent);
+  --bs-btn-hover-border-color: var(--site-accent);
+  --bs-btn-hover-color: var(--site-on-accent);
+  --bs-btn-active-bg: var(--site-accent);
+  --bs-btn-active-border-color: var(--site-accent);
+  --bs-btn-active-color: var(--site-on-accent);
+  --bs-btn-disabled-bg: var(--site-accent);
+  --bs-btn-disabled-border-color: var(--site-accent);
+  --bs-btn-disabled-color: var(--site-on-accent);
+  --bs-btn-focus-shadow-rgb: var(--site-accent-rgb);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.1);
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--site-accent);
+  box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+
+.form-check-input:checked {
+  background-color: var(--site-accent);
+  border-color: var(--site-accent);
+}
+
+.alert-info {
+  --bs-alert-bg: var(--site-raised);
+  --bs-alert-border-color: var(--site-divider);
+  --bs-alert-color: var(--site-text);
+}
+
+/* Applications page */
+.card {
+  --bs-card-bg: var(--site-background);
+  --bs-card-border-radius: 1rem;
+  --bs-card-inner-border-radius: 1rem;
+  overflow: hidden;
+  padding-bottom: 0.75rem;
+}
+
+.card:has(> .stretched-link):hover {
+  border-color: var(--site-accent);
+  box-shadow: 0 0 0 1px var(--site-accent);
+}
