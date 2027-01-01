@@ -1,0 +1,36 @@
+groups:
+# Every history:* metric is kept for years. Keep them few: no per-pod metrics.
+- name: history
+  interval: 2m
+  rules:
+  # Raw space, so a pool with three replicas counts three times
+  - record: history:ceph_used_bytes
+    expr: max by (device_class) (ceph_cluster_by_class_total_used_raw_bytes)
+  - record: history:ceph_size_bytes
+    expr: max by (device_class) (ceph_cluster_by_class_total_bytes)
+  # Before replication
+  - record: history:ceph_pool_stored_bytes
+    expr: |
+      max by (pool_id) (ceph_pool_stored)
+        * on (pool_id) group_left (name) max by (pool_id, name) (ceph_pool_metadata)
+  - record: history:volume_used_bytes
+    expr: max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes)
+  - record: history:node_cpu_used:ratio_avg1h
+    expr: |
+      max by (instance) (label_replace(
+        (
+          sum by (instance) (rate(node_cpu_seconds_total{mode!~"idle|iowait"}[1h]))
+            / sum by (instance) (rate(node_cpu_seconds_total[1h]))
+        )
+          * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info),
+        "instance", "$1", "nodename", "(.+)"
+      ))
+  - record: history:node_memory_used:ratio_avg1h
+    expr: |
+      max by (instance) (label_replace(
+        max by (instance) (1 - avg_over_time(node_memory_MemAvailable_bytes[1h]) / node_memory_MemTotal_bytes)
+          * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info),
+        "instance", "$1", "nodename", "(.+)"
+      ))
+  - record: history:etcd_db_bytes
+    expr: max(apiserver_storage_size_bytes)
