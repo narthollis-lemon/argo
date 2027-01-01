@@ -1,0 +1,23 @@
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmGroup
+metadata:
+  name: kubernetes-admins
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  kanidmRef:
+    name: kanidm
+  description: Full access to the cluster with kubectl
+  entryManagedBy: user-admins
+---
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmGroup
+metadata:
+  name: kubernetes-viewers
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  kanidmRef:
+    name: kanidm
+  description: Read-only access to the cluster with kubectl, without secrets
+  entryManagedBy: user-admins

@@ -1,0 +1,6 @@
+dependencies:
+- name: kaniop
+  repository: oci://ghcr.io/pando85/helm-charts
+  version: 0.27.2
+digest: sha256:2c73bddf7368131fde52bef0ec6e11c203c4e866bb8fd60730c21fedb8939a32
+generated: "2027-01-01T16:21:21.334893042+10:30"
