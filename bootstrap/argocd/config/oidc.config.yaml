@@ -1,0 +1,7 @@
+name: Kanidm
+issuer: https://auth.moya.lemon.narthollis.net/oauth2/openid/argocd
+clientID: argocd
+enablePKCEAuthentication: true
+requestedScopes: [openid, profile, groups_name]
+# Kanidm's tokens last 15 minutes. Without this, the website signs people out when one ends.
+refreshTokenThreshold: 5m
