@@ -1,0 +1,38 @@
+# Seq keeps its sign-in settings in its own database, so they're entered by hand, once, under
+# Settings > System > Authentication.
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmOAuth2Client
+metadata:
+  name: seq
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  kanidmRef:
+    name: kanidm
+    namespace: kanidm
+  displayname: Seq
+  origin: https://seq.moya.lemon.narthollis.net
+  redirectUrl:
+  - https://seq.moya.lemon.narthollis.net/oidc/callback
+  preferShortUsername: true
+  # Seq needs a client secret. Kaniop writes it to the secret seq-kanidm-oauth2-credentials
+  public: false
+  scopeMap:
+  - group: seq-users
+    # Seq finds its user by email
+    scopes: [openid, profile, email]
+---
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmGroup
+metadata:
+  name: seq-users
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  kanidmRef:
+    name: kanidm
+    namespace: kanidm
+  description: Can sign in to Seq. What they can do there is set in Seq
+  entryManagedBy: user-admins

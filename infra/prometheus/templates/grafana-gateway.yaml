@@ -1,0 +1,97 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: grafana-moya-lemon-narthollis-net-tls
+  namespace: {{ .Release.Namespace }}
+spec:
+  issuerRef:
+    name: narthollis-net-dns-01
+    kind: ClusterIssuer
+  dnsNames:
+  - grafana.moya.lemon.narthollis.net
+  secretName: grafana-moya-lemon-narthollis-net-tls
+---
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: grafana
+  namespace: {{ .Release.Namespace }}
+spec:
+  endpoints:
+  - dnsName: grafana.moya.lemon.narthollis.net
+    recordType: A
+    recordTTL: 300
+    targets:
+    - 192.168.175.3
+  - dnsName: grafana.moya.lemon.narthollis.net
+    recordType: AAAA
+    recordTTL: 300
+    targets:
+    - 2404:e80:a3fa:1000::1
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: grafana
+  namespace: {{ .Release.Namespace }}
+spec:
+  gatewayClassName: traefik
+  listeners:
+  - protocol: HTTPS
+    port: 8443
+    name: https-gw
+    hostname: grafana.moya.lemon.narthollis.net
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - group: ""
+        kind: Secret
+        name: grafana-moya-lemon-narthollis-net-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: grafana
+  namespace: {{ .Release.Namespace }}
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: grafana
+    sectionName: https-gw
+  hostnames:
+  - grafana.moya.lemon.narthollis.net
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - group: ""
+      kind: Service
+      name: {{ .Release.Name }}-grafana
+      port: 80
+      weight: 1
+    filters:
+    - type: ExtensionRef
+      extensionRef:
+        group: traefik.io
+        kind: Middleware
+        name: local-network
+---
+# A copy of the one in apps/media, as routes can only use their own namespace's.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: local-network
+  namespace: {{ .Release.Namespace }}
+spec:
+  ipAllowList:
+    sourceRange:
+    - 192.168.174.0/24
+    - 192.168.175.0/24
+    - 10.244.0.0/16
+    - 2403:581c:2a42::/48
+    - 2404:e80:a3fa::/48
+    - fd00:10:244::/56
+    - fe80::/10

@@ -1,5 +1,7 @@
 # Upgrade one minor version at a time. Kaniop checks the database before it moves to a new
 # version. https://kanidm.github.io/kanidm/stable/server_updates.html
+# Seq signs in with response_mode=form_post, which 1.12 accepts but warns "WILL BE REMOVED".
+# Check that it still does before upgrading, or Seq's sign-in will break.
 image: docker.io/kanidm/server:1.12.4
 
 # The namespaces that can add login clients and groups. Each app keeps its own beside its
@@ -7,6 +9,14 @@ image: docker.io/kanidm/server:1.12.4
 appNamespaces:
 - kanidm
 - argocd
+- monitoring
+- seq
+
+# Login clients that need a client secret. Most apps don't. Kaniop can only write the one
+# secret for each.
+clientSecrets:
+- namespace: seq
+  client: seq
 
 kaniop:
   # Keep the same as the chart's version. Renovate updates both together.

@@ -35,6 +35,26 @@ kube-prometheus-stack:
     enabled: true
     admin:
       existingSecret: grafana-admin # from templates/grafana-admin.yaml
+    grafana.ini:
+      server:
+        root_url: https://grafana.moya.lemon.narthollis.net
+      # The built-in admin account still works, for when Kanidm is down
+      auth.generic_oauth:
+        enabled: true
+        name: Kanidm
+        client_id: grafana
+        use_pkce: true
+        scopes: openid profile email groups_name
+        auth_url: https://auth.moya.lemon.narthollis.net/ui/oauth2
+        token_url: https://auth.moya.lemon.narthollis.net/oauth2/token
+        api_url: https://auth.moya.lemon.narthollis.net/oauth2/openid/grafana/userinfo
+        login_attribute_path: preferred_username
+        # Anyone in neither group is refused
+        role_attribute_path: contains(groups[*], 'grafana-admins') && 'GrafanaAdmin' || contains(groups[*], 'grafana-viewers') && 'Viewer'
+        role_attribute_strict: true
+        allow_assign_grafana_admin: true
+        # Kanidm's tokens last 15 minutes
+        use_refresh_token: true
 
   # Optional: Disable things you might not need yet to keep it lightweight
   alertmanager:
