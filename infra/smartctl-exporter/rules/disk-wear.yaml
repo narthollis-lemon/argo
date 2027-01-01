@@ -1,21 +1,26 @@
 groups:
 - name: disk-wear
   rules:
-  # NVMe drives report the percentage used. SATA ones don't all have an equivalent:
-  # - Samsung (177) and Micron (202) count down from 100
-  # - the SanDisk X600 is worked out from the data written and its 100 TB rating
-  # Other SATA models need adding here, or they have no wear alert.
+  # NVMe drives report the percentage used. SATA ones each have their own way, and
+  # the same attribute can mean different things, so check a new model's readings:
+  # - Samsung: Wear_Leveling_Count counts down from 100 (173 or 177)
+  # - Micron 1300: Media_Wearout_Indicator does too. WD's, 230, always says 100.
+  # - SanDisk X600: Lifetime_Remaining% does too. Its total writes aren't in GiB.
+  # - WD Green 240 GB: worked out from the data written and its 80 TB rating
+  # DiskWearUnknown fires for any SSD this misses.
   - record: disk:write_life_used:percent
     expr: |
       max by (instance, device) (
           smartctl_device_percentage_used
         or
-          100 - smartctl_device_attribute{attribute_id="177", attribute_name="Wear_Leveling_Count", attribute_value_type="value"}
+          100 - smartctl_device_attribute{attribute_name="Wear_Leveling_Count", attribute_value_type="value"}
         or
-          100 - smartctl_device_attribute{attribute_id="202", attribute_name="Percent_Lifetime_Remain", attribute_value_type="value"}
+          100 - smartctl_device_attribute{attribute_id="233", attribute_name="Media_Wearout_Indicator", attribute_value_type="value"}
         or
-          smartctl_device_attribute{attribute_id="241", attribute_name="Total_Writes_GiB", attribute_value_type="raw"} * 2^30 / 100e12 * 100
-            and on (instance, device) smartctl_device{model_name=~"SanDisk SD9SB8W-?256G.*"}
+          100 - smartctl_device_attribute{attribute_name="Lifetime_Remaining%", attribute_value_type="value"}
+        or
+          smartctl_device_attribute{attribute_name="Host_Writes_GiB", attribute_value_type="raw"} * 2^30 / 80e12 * 100
+            and on (instance, device) smartctl_device{model_name=~"WDC WDS240G2G0A.*"}
       )
   - alert: DiskWearingOut
     expr: disk:write_life_used:percent >= 75 < 90
@@ -33,6 +38,18 @@ groups:
     annotations:
       summary: Disk has used 90% of its write life
       description: '{{ $labels.device }} on {{ $labels.instance }} has used {{ $value | printf "%.0f" }}% of its rated write life. Replace it soon.'
+  # Only hard drives have a rotation rate
+  - alert: DiskWearUnknown
+    expr: |
+      smartctl_device
+        unless on (instance, device) smartctl_device_rotation_rate > 0
+        unless on (instance, device) disk:write_life_used:percent
+    for: 1h
+    labels:
+      severity: warning
+    annotations:
+      summary: SSD has no wear reading
+      description: "{{ $labels.device }} on {{ $labels.instance }} ({{ $labels.model_name }}) isn't covered by the wear alerts. Add it to disk-wear.yaml."
   - alert: DiskUnreadableSectors
     expr: smartctl_device_attribute{attribute_name=~"Current_Pending_Sector|Offline_Uncorrectable", attribute_value_type="raw"} > 0
     for: 1h
