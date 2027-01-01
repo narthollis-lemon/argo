@@ -1,0 +1,19 @@
+# The people in a group are never listed here: they are only in Kanidm's database. Setting
+# "members" would also make Kaniop remove anyone who isn't listed.
+
+# Adds people, and chooses who is in each app's groups. That includes the admin groups, so
+# anyone in here can give themselves full access to whatever uses them.
+# Kaniop can't manage Kanidm's built-in groups, so this needs adding to one by hand, once:
+#   kanidm group add-members idm_people_admins user-admins --name idm_admin
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmGroup
+metadata:
+  name: user-admins
+  namespace: {{ .Release.Namespace }}
+spec:
+  kanidmRef:
+    name: kanidm
+  description: Adds people and manages who is in each app's groups
+  # Joining a built-in admin group makes this one high privilege, and then only its manager can
+  # change who is in it. Kaniop can only set this when it creates the group.
+  entryManagedBy: idm_admins

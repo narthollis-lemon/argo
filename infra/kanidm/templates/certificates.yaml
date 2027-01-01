@@ -1,0 +1,30 @@
+# Traefik serves the public certificate, and checks this one on the way to Kanidm.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kanidm-tls
+  namespace: {{ .Release.Namespace }}
+spec:
+  issuerRef:
+    name: cluster-ca
+    kind: ClusterIssuer
+  dnsNames:
+  - auth.moya.lemon.narthollis.net
+  - kanidm.{{ .Release.Namespace }}.svc
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  secretName: kanidm-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: auth-moya-lemon-narthollis-net-tls
+  namespace: {{ .Release.Namespace }}
+spec:
+  issuerRef:
+    name: narthollis-net-dns-01
+    kind: ClusterIssuer
+  dnsNames:
+  - auth.moya.lemon.narthollis.net
+  secretName: auth-moya-lemon-narthollis-net-tls

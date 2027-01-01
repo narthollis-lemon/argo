@@ -1,0 +1,30 @@
+# Upgrade one minor version at a time. Kaniop checks the database before it moves to a new
+# version. https://kanidm.github.io/kanidm/stable/server_updates.html
+image: docker.io/kanidm/server:1.12.4
+
+# The namespaces that can add login clients and groups. Each app keeps its own beside its
+# other config, so a new app needs its namespace added here.
+appNamespaces:
+- kanidm
+- argocd
+
+kaniop:
+  # Keep the same as the chart's version. Renovate updates both together.
+  image:
+    repository: ghcr.io/pando85/kaniop
+    tag: 0.27.2
+  # Argo CD applies the CRDs
+  crdApply:
+    enabled: false
+  # The chart's own role lets it run commands in any pod and change any secret. Ours is in
+  # templates/rbac.yaml
+  rbac:
+    create: false
+  logging:
+    format: json
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi

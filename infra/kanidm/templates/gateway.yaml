@@ -1,0 +1,84 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: kanidm
+  namespace: {{ .Release.Namespace }}
+spec:
+  gatewayClassName: traefik
+  listeners:
+  - protocol: HTTPS
+    port: 8443
+    name: https-gw
+    hostname: auth.moya.lemon.narthollis.net
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - group: ""
+        kind: Secret
+        name: auth-moya-lemon-narthollis-net-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: kanidm
+  namespace: {{ .Release.Namespace }}
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: kanidm
+    sectionName: https-gw
+  hostnames:
+  - auth.moya.lemon.narthollis.net
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - group: ""
+      kind: Service
+      name: kanidm
+      port: 8443
+      weight: 1
+    filters:
+    - type: ExtensionRef
+      extensionRef:
+        group: traefik.io
+        kind: Middleware
+        name: local-network
+---
+# A copy of the one in apps/media, as routes can only use their own namespace's.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: local-network
+  namespace: {{ .Release.Namespace }}
+spec:
+  ipAllowList:
+    sourceRange:
+    - 192.168.174.0/24
+    - 192.168.175.0/24
+    - 10.244.0.0/16
+    - 2403:581c:2a42::/48
+    - 2404:e80:a3fa::/48
+    - fd00:10:244::/56
+    - fe80::/10
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: kanidm
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+  - group: core
+    kind: Service
+    name: kanidm
+    sectionName: https
+  validation:
+    hostname: kanidm.{{ .Release.Namespace }}.svc
+    caCertificateRefs:
+    - group: core
+      kind: ConfigMap
+      name: cluster-ca-bundle

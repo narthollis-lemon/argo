@@ -1,0 +1,115 @@
+# Replaces the chart's role, which allows far more, in every namespace.
+# Check for new needs when upgrading Kaniop: its ClusterRole is in the chart.
+#
+# Kaniop exits at startup if it can't list any one of these across the whole cluster, even the
+# types we don't use it for. That includes every secret. It can't change anything with this role.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kaniop
+rules:
+- apiGroups: [kaniop.rs]
+  resources: ['*']
+  verbs: [get, list, watch]
+- apiGroups: ['']
+  resources: [configmaps, namespaces, secrets, services]
+  verbs: [list, watch]
+- apiGroups: [apps]
+  resources: [deployments, statefulsets]
+  verbs: [list, watch]
+- apiGroups: [networking.k8s.io]
+  resources: [ingresses]
+  verbs: [list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kaniop
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kaniop
+subjects:
+- kind: ServiceAccount
+  name: kaniop
+  namespace: {{ .Release.Namespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kaniop
+  namespace: {{ .Release.Namespace }}
+rules:
+- apiGroups: ['']
+  resources: [secrets, services]
+  verbs: [get, create, patch, delete]
+- apiGroups: [apps]
+  resources: [statefulsets]
+  verbs: [get, create, patch, delete]
+# It always tries to remove a mail sender, even if there never was one, and can't delete a Kanidm
+# without this
+- apiGroups: [apps]
+  resources: [deployments]
+  verbs: [delete]
+# For making Kanidm's volume bigger
+- apiGroups: ['']
+  resources: [persistentvolumeclaims]
+  verbs: [get, patch]
+- apiGroups: [kaniop.rs]
+  resources: [kanidms, kanidms/status]
+  verbs: [update, patch]
+- apiGroups: ['']
+  resources: [pods]
+  verbs: [get]
+# For Kanidm's own commands: making the first admin passwords, and checking before an upgrade
+- apiGroups: ['']
+  resources: [pods/exec]
+  verbs: [get, create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kaniop
+  namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kaniop
+subjects:
+- kind: ServiceAccount
+  name: kaniop
+  namespace: {{ .Release.Namespace }}
+{{- range .Values.appNamespaces }}
+---
+# For the login clients and groups in this namespace: their status, and events about them
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kaniop-resources
+  namespace: {{ . }}
+rules:
+- apiGroups: [kaniop.rs]
+  resources:
+  - kanidmgroups
+  - kanidmgroups/status
+  - kanidmoauth2clients
+  - kanidmoauth2clients/status
+  verbs: [update, patch]
+- apiGroups: [events.k8s.io]
+  resources: [events]
+  verbs: [create, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kaniop-resources
+  namespace: {{ . }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kaniop-resources
+subjects:
+- kind: ServiceAccount
+  name: kaniop
+  namespace: {{ $.Release.Namespace }}
+{{- end }}

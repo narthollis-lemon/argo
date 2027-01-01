@@ -20,6 +20,8 @@ resources:
 - resources/argocd.httproute.yaml
 - resources/local-network.middleware.yaml
 - resources/argocd.backendtlsproxy.yaml
+- resources/argocd.oauth2client.yaml
+- resources/argocd.kanidmgroups.yaml
 
 configMapGenerator:
 - name: argocd-cm

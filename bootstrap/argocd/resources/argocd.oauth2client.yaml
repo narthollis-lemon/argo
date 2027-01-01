@@ -1,0 +1,26 @@
+# On trial: Argo CD doesn't use this yet.
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmOAuth2Client
+metadata:
+  name: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  kanidmRef:
+    name: kanidm
+    namespace: kanidm
+  displayname: Argo CD
+  origin: https://argocd.moya.lemon.narthollis.net
+  redirectUrl:
+  - https://argocd.moya.lemon.narthollis.net/auth/callback
+  # For "argocd login --sso"
+  - http://localhost:8085/auth/callback
+  # The command line tool can't keep a secret. PKCE is used instead, for the website too.
+  public: true
+  allowLocalhostRedirect: true
+  preferShortUsername: true
+  scopeMap:
+  - group: argocd-admins
+    scopes: [openid, profile, groups_name]
+  - group: argocd-viewers
+    scopes: [openid, profile, groups_name]
