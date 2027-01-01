@@ -1,0 +1,2 @@
+g, argocd-admins, role:admin
+g, argocd-viewers, role:readonly

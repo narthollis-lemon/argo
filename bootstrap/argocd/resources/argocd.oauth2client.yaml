@@ -1,4 +1,3 @@
-# On trial: Argo CD doesn't use this yet.
 apiVersion: kaniop.rs/v1beta1
 kind: KanidmOAuth2Client
 metadata:

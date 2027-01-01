@@ -1,4 +1,4 @@
-# On trial: Argo CD doesn't use Kanidm yet, so these don't give any access.
+# What each group can do is in config/policy.csv
 apiVersion: kaniop.rs/v1beta1
 kind: KanidmGroup
 metadata:
