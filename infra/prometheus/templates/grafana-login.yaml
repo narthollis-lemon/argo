@@ -10,6 +10,8 @@ spec:
     name: kanidm
     namespace: kanidm
   displayname: Grafana
+  image:
+    url: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@d48edaaa9ee9ba390294d558e30497944d43532a/png/grafana.png
   origin: https://grafana.moya.lemon.narthollis.net
   redirectUrl:
   - https://grafana.moya.lemon.narthollis.net/login/generic_oauth

@@ -10,6 +10,8 @@ spec:
   kanidmRef:
     name: kanidm
   displayname: kubectl
+  image:
+    url: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@d48edaaa9ee9ba390294d558e30497944d43532a/png/kubernetes.png
   # It has no website, so this is only where its tile in Kanidm goes.
   origin: http://localhost:8000
   redirectUrl:

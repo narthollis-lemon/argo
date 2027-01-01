@@ -9,6 +9,8 @@ spec:
     name: kanidm
     namespace: kanidm
   displayname: Argo CD
+  image:
+    url: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@d48edaaa9ee9ba390294d558e30497944d43532a/png/argo-cd.png
   origin: https://argocd.moya.lemon.narthollis.net
   redirectUrl:
   - https://argocd.moya.lemon.narthollis.net/auth/callback

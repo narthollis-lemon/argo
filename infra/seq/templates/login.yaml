@@ -12,6 +12,8 @@ spec:
     name: kanidm
     namespace: kanidm
   displayname: Seq
+  image:
+    url: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@d48edaaa9ee9ba390294d558e30497944d43532a/png/seq.png
   origin: https://seq.moya.lemon.narthollis.net
   redirectUrl:
   - https://seq.moya.lemon.narthollis.net/oidc/callback
