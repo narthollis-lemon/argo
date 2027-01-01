@@ -1,4 +1,5 @@
-# On trial: the API server doesn't accept this login yet.
+# The everyday login, for the moya context. It only ever gives read-only access, even to admins.
+# The API server's side of both logins is in the talos repo: control-plane/20-authentication.yaml
 apiVersion: kaniop.rs/v1beta1
 kind: KanidmOAuth2Client
 metadata:
@@ -18,6 +19,8 @@ spec:
   public: true
   allowLocalhostRedirect: true
   preferShortUsername: true
+  # A login lasts until it hasn't been used for this long: 7 days
+  refreshTokenExpiry: 604800
   scopeMap:
   - group: kubernetes-admins
     scopes: [openid, profile, groups_name]
