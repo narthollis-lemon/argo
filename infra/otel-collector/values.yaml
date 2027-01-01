@@ -78,7 +78,7 @@ pod-logs:
         # Kaniop reads every group and login client once a minute, which was about 90% of
         # Kanidm's logs. Reads with a warning or error are kept.
         - 'resource.attributes["k8s.container.name"] == "kanidm" and IsMatch(log.body, "^\\S+ INFO +request .* method: GET \\| uri: /v1/(auth/valid|group/[^/ ]+|oauth2/[^/ ]+) .* status_code: 200 ") and not IsMatch(log.body, "(?m)^\\S+ (WARN|ERROR) ")'
-        - 'resource.attributes["k8s.namespace.name"] == "kanidm" and IsMatch(log.body, "\"level\":\"INFO\",\"fields\":\\{\"message\":\"reconciling (group|oauth2 client)\"")'
+        - 'resource.attributes["k8s.namespace.name"] == "kanidm" and IsMatch(log.body, "\"level\":\"INFO\",\"fields\":\\{\"message\":\"(reconciling (group|oauth2 client)|discovery scan tick completed)\"")'
         # Connections that never sent a request
         - 'resource.attributes["k8s.container.name"] == "kanidm" and IsMatch(log.body, "connection timed out waiting for initial request data$")'
         # Successful health checks, from Kubernetes and from Frigate itself
@@ -106,11 +106,19 @@ pod-logs:
           - set(log.attributes["_level"], log.cache["level"]) where log.cache["level"] != nil
           - set(log.body, log.cache["message"]) where IsString(log.cache["message"])
           - set(log.body, log.cache["msg"]) where IsString(log.cache["msg"])
-          # Kaniop keeps its message in "fields"
-          - merge_maps(log.attributes, log.cache["fields"], "insert") where IsString(log.cache["fields"]["message"])
-          - delete_matching_keys(log.attributes, "^(fields|timestamp)$") where IsString(log.cache["fields"]["message"])
-          - set(log.body, log.cache["fields"]["message"]) where IsString(log.cache["fields"]["message"])
           - delete_matching_keys(log.attributes, "^(level|msg|message|time|ts)$")
+        # Kaniop's JSON keeps the message in "fields", and what it was working on in "span" or
+        # "spans"
+        - conditions:
+          - IsString(log.attributes["fields"]["message"])
+          statements:
+          - set(log.body, log.attributes["fields"]["message"])
+          - set(log.attributes["object"], log.attributes["span"]["object.ref"]) where log.attributes["span"]["object.ref"] != nil
+          - set(log.attributes["object"], log.attributes["spans"][0]["object.ref"]) where log.attributes["spans"][0]["object.ref"] != nil
+          - set(log.attributes["error"], log.attributes["fields"]["e"]) where log.attributes["fields"]["e"] != nil
+          - merge_maps(log.attributes, log.attributes["fields"], "insert")
+          - 'set(log.body, Concat([log.body, log.attributes["error"]], ": ")) where IsString(log.attributes["error"])'
+          - delete_matching_keys(log.attributes, "^(fields|span|spans|timestamp|message|e)$")
         # key=value (logfmt)
         - conditions:
           - IsMatch(log.body, "^[a-z]+=.*\\blevel=[a-zA-Z]+ .*\\bmsg=")
