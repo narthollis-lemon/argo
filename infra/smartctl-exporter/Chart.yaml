@@ -1,0 +1,10 @@
+apiVersion: v2
+name: smartctl-exporter
+description: Disk health and wear metrics, with alerts
+type: application
+version: 0.1.0
+
+dependencies:
+- name: prometheus-smartctl-exporter
+  repository: https://prometheus-community.github.io/helm-charts
+  version: 0.20.1
