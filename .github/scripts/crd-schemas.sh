@@ -22,7 +22,10 @@ done | jq -c '
     end);
   .spec as $s | $s.versions[] | select(.schema.openAPIV3Schema)
   | {file: "\($s.group)_\($s.names.kind | ascii_downcase)_\(.name).json",
-     schema: (.schema.openAPIV3Schema | strict)}' \
+     # Some CRDs leave these out, but Kubernetes allows them on everything.
+     schema: (.schema.openAPIV3Schema | strict
+       | .properties = {apiVersion: {type: "string"}, kind: {type: "string"}, metadata: {type: "object"}}
+         + .properties)}' \
 | while IFS= read -r line; do
     jq -c .schema <<< "$line" > "$2/$(jq -r .file <<< "$line")"
   done
