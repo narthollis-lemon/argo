@@ -6,10 +6,6 @@ metadata:
 spec:
   gatewayClassName: traefik
   listeners:
-  - protocol: HTTP
-    port: 8000
-    name: http-gw
-    hostname: auth.moya.lemon.narthollis.net
   - protocol: HTTPS
     port: 8443
     name: https-gw

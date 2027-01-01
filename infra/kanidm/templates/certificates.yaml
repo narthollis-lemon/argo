@@ -23,25 +23,8 @@ metadata:
   namespace: {{ .Release.Namespace }}
 spec:
   issuerRef:
-    name: kanidm-letsencrypt
+    name: narthollis-net-dns-01
+    kind: ClusterIssuer
   dnsNames:
   - auth.moya.lemon.narthollis.net
   secretName: auth-moya-lemon-narthollis-net-tls
----
-apiVersion: cert-manager.io/v1
-kind: Issuer
-metadata:
-  name: kanidm-letsencrypt
-  namespace: {{ .Release.Namespace }}
-spec:
-  acme:
-    server: https://acme-v02.api.letsencrypt.org/directory
-    privateKeySecretRef:
-      name: letsencrypt-issuer
-    solvers:
-    - http01:
-        gatewayHTTPRoute:
-          parentRefs:
-          - group: gateway.networking.k8s.io
-            kind: Gateway
-            name: kanidm
