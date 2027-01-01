@@ -5,7 +5,7 @@ namespace: net-narthollis-www
 
 images:
 - name: ghcr.io/narthollis/net_narthollis_www
-  newTag: main@sha256:b788e8f7e28a316fb480ae6619198c9df6cfd3a753f8240531602bc44e1b50fa
+  newTag: main@sha256:6af6736efd0086fdffa5c2d3bf1caf61fbd5d742d131ef4d2232a6a650f3d6c9
 
 resources:
 - resources/gateway.yaml
