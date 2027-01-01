@@ -1,0 +1,33 @@
+prometheus-smartctl-exporter:
+  fullnameOverride: smartctl-exporter
+
+  # The ARM boards only have SD cards, which don't report their health
+  nodeSelector:
+    kubernetes.io/arch: amd64
+
+  # Only for pod security policies, which Kubernetes no longer has
+  rbac:
+    create: false
+
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
+  serviceMonitor:
+    enabled: true
+    # Alerts name the node rather than the pod's address
+    relabelings:
+    - sourceLabels: [__meta_kubernetes_pod_node_name]
+      targetLabel: instance
+
+  # The chart's own alerts. Ours are in rules/disk-wear.yaml.
+  prometheusRules:
+    enabled: true
+    extraLabels:
+      release: moya-prometheus # Prometheus ignores rules without it
+    rules:
+      smartCTLDDeviceTemperature:
+        for: 15m

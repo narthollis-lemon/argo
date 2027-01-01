@@ -1,0 +1,9 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: disk-wear
+  namespace: {{ .Release.Namespace }}
+  labels:
+    release: moya-prometheus # Prometheus ignores rules without it
+spec:
+  {{- .Files.Get "rules/disk-wear.yaml" | nindent 2 }}
