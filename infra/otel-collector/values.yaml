@@ -35,6 +35,15 @@ pod-logs:
           is_first_entry: body matches "^(\\x1b\\[[0-9;]*m)*\\[(Trace|Debug|Info|Warn|Error|Fatal)\\] "
           max_unmatched_batch_size: 1
           max_log_size: 102400
+        # Kanidm writes each request as a tree, one line for each step. Lines that carry on a
+        # tree have a branch after the level.
+        - id: join-kanidm-trees
+          type: recombine
+          if: resource["k8s.container.name"] == "kanidm"
+          combine_field: body
+          is_first_entry: body not matches "^[0-9a-f-]{36} [A-Z ]{9} *[│┝┕]"
+          max_unmatched_batch_size: 1
+          max_log_size: 102400
         retry_on_failure:
           enabled: true
           # Keep trying while Seq is down, rather than dropping logs after 5 minutes.
@@ -66,6 +75,12 @@ pod-logs:
         - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, " I \\| cephcmd: (Checking mgr_role|successfully checked mgr_role|active mgr is still the same)")'
         # Log rotation
         - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and resource.attributes["k8s.container.name"] == "log-collector"'
+        # Kaniop reads every group and login client once a minute, which was about 90% of
+        # Kanidm's logs. Reads with a warning or error are kept.
+        - 'resource.attributes["k8s.container.name"] == "kanidm" and IsMatch(log.body, "^\\S+ INFO +request .* method: GET \\| uri: /v1/(auth/valid|group/[^/ ]+|oauth2/[^/ ]+) .* status_code: 200 ") and not IsMatch(log.body, "(?m)^\\S+ (WARN|ERROR) ")'
+        - 'resource.attributes["k8s.namespace.name"] == "kanidm" and IsMatch(log.body, "\"level\":\"INFO\",\"fields\":\\{\"message\":\"reconciling (group|oauth2 client)\"")'
+        # Connections that never sent a request
+        - 'resource.attributes["k8s.container.name"] == "kanidm" and IsMatch(log.body, "connection timed out waiting for initial request data$")'
         # Successful health checks, from Kubernetes and from Frigate itself
         - 'IsMatch(log.body, "\" [23][0-9]{2} .*\"kube-probe/")'
         - 'resource.attributes["k8s.namespace.name"] == "frigate" and IsMatch(log.body, " 127\\.0\\.0\\.1 - - \\[[^]]+\\] \"\" 400 0 ")'
@@ -91,6 +106,10 @@ pod-logs:
           - set(log.attributes["_level"], log.cache["level"]) where log.cache["level"] != nil
           - set(log.body, log.cache["message"]) where IsString(log.cache["message"])
           - set(log.body, log.cache["msg"]) where IsString(log.cache["msg"])
+          # Kaniop keeps its message in "fields"
+          - merge_maps(log.attributes, log.cache["fields"], "insert") where IsString(log.cache["fields"]["message"])
+          - delete_matching_keys(log.attributes, "^(fields|timestamp)$") where IsString(log.cache["fields"]["message"])
+          - set(log.body, log.cache["fields"]["message"]) where IsString(log.cache["fields"]["message"])
           - delete_matching_keys(log.attributes, "^(level|msg|message|time|ts)$")
         # key=value (logfmt)
         - conditions:
@@ -149,6 +168,31 @@ pod-logs:
           statements:
           - merge_maps(log.attributes, ExtractPatterns(log.body, "^\\[[^]]+\\] (?P<logger>[^ ]+) +(?P<_level>[A-Z]+) +:\\s"), "upsert")
           - replace_pattern(log.body, "^\\[[^]]+\\] [^ ]+ +[A-Z]+ +:\\s", "")
+        # Kanidm: 84679536-a227-4c5e-a8cc-b92cd7bb0e19 INFO     message
+        # Its error pages show the operation ID.
+        - conditions:
+          - IsMatch(log.body, "^[0-9a-f-]{36} (TRACE|DEBUG|INFO|WARN|ERROR) +")
+          statements:
+          - merge_maps(log.attributes, ExtractPatterns(log.body, "^(?P<operation_id>[0-9a-f-]{36}) (?P<_level>[A-Z]+) "), "upsert")
+          - delete_key(log.attributes, "operation_id") where log.attributes["operation_id"] == "00000000-0000-0000-0000-000000000000"
+          # The most serious level of any step
+          - set(log.attributes["_level"], "warn") where IsMatch(log.body, "(?m)^[0-9a-f-]{36} WARN ")
+          - set(log.attributes["_level"], "error") where IsMatch(log.body, "(?m)^[0-9a-f-]{36} ERROR ")
+          - replace_pattern(log.body, "(?m)^[0-9a-f-]{36} [A-Z ]{9}", "")
+          - 'replace_pattern(log.body, "^[^\\n\\w]*\\[[a-z]+\\]: ", "")'
+        - conditions:
+          - 'IsMatch(log.body, "^request \\[ [^\\n]* method: [A-Z]+ \\| uri: ") and log.attributes["operation_id"] != nil'
+          statements:
+          - 'merge_maps(log.attributes, ExtractPatterns(log.body, "method: (?P<method>[A-Z]+) \\| uri: (?P<path>[^ ?]+)"), "upsert")'
+          - 'merge_maps(log.attributes, ExtractPatterns(log.body, "^[^\\n]* uri: [^ ?]+\\?(?P<query>[^ ]+)"), "upsert")'
+          - 'merge_maps(log.attributes, ExtractPatterns(log.body, "^[^\\n]* client_address: \"(?P<client>[^\"]+)\""), "upsert")'
+          - 'merge_maps(log.attributes, ExtractPatterns(log.body, "^[^\\n]* status_code: (?P<status>[0-9]{3})"), "upsert")'
+          - 'merge_maps(log.attributes, ExtractPatterns(log.body, "^[^\\n]* latency: (?P<latency_ms>[0-9]+)"), "upsert")'
+          - set(log.attributes["status"], Int(log.attributes["status"]))
+          - set(log.attributes["latency_ms"], Int(log.attributes["latency_ms"]))
+          - set(log.attributes["_level"], "warn") where log.attributes["status"] >= 400 and log.attributes["_level"] == "INFO"
+          - set(log.attributes["_level"], "error") where log.attributes["status"] >= 500
+          - replace_pattern(log.body, "^[^\\n]*", Concat([log.attributes["method"], log.attributes["path"], String(log.attributes["status"])], " "))
         # Anything else with a level near the start, such as [Info], | INFO | or ::INFO::
         - conditions:
           - log.attributes["_level"] == nil
