@@ -1,6 +1,6 @@
 apiVersion: v2
 name: kanidm
-description: Kanidm, the login for the management apps, and Kaniop, the operator that runs it
+description: Kanidm, a login for the management apps, and Kaniop, the operator that runs it
 type: application
 version: 0.1.0
 

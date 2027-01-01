@@ -38,11 +38,6 @@ configMapGenerator:
   - url=https://argocd.moya.lemon.narthollis.net
   files:
   - resource.exclusions=config/resource.exclusions.yaml
-  - oidc.config=config/oidc.config.yaml
-- name: argocd-rbac-cm
-  behavior: merge
-  files:
-  - policy.csv=config/policy.csv
 - name: argocd-cmd-params-cm
   behavior: merge
   literals:
@@ -61,7 +56,7 @@ patches:
       name: argocd-secret
     data:
       webhook.github.secret: JGFyZ29jZC1naXRodWItd2ViaG9vazpzZWNyZXQ=
-# Argo CD talks to Kanidm directly, so Dex isn't needed.
+# Only the built-in admin account logs in, so Dex isn't needed.
 - patch: |-
     $patch: delete
     apiVersion: apps/v1

@@ -1,4 +1,4 @@
-# The API server's side of this is in the talos repo: control-plane/20-authentication.yaml
+# On trial: the API server doesn't accept this login yet.
 apiVersion: kaniop.rs/v1beta1
 kind: KanidmOAuth2Client
 metadata:
