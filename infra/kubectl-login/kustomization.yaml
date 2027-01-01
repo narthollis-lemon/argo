@@ -5,4 +5,7 @@ namespace: kanidm
 
 resources:
 - resources/kubectl.oauth2client.yaml
+- resources/kubectl-admin.oauth2client.yaml
+- resources/clusterroles.yaml
+- resources/clusterrolebindings.yaml
 - resources/groups.yaml

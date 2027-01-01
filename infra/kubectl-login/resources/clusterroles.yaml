@@ -1,0 +1,64 @@
+# Added to the built-in view role by the label, for looking into problems without changing
+# anything. Argo CD, cert-manager and External Secrets add most of their own types the same way.
+#
+# Name each type instead of using '*', so new ones aren't readable until someone adds them. Leave
+# out secrets, RBAC, and Kaniop's person accounts, which have people's details.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: moya-aggregate-to-view
+  labels:
+    rbac.authorization.k8s.io/aggregate-to-view: "true"
+rules:
+# Nodes and storage
+- apiGroups: ['']
+  resources: [nodes, persistentvolumes]
+  verbs: [get, list, watch]
+- apiGroups: [storage.k8s.io]
+  resources: [storageclasses, volumeattachments]
+  verbs: [get, list, watch]
+- apiGroups: [ceph.rook.io]
+  resources:
+  - cephblockpools
+  - cephclusters
+  - cephfilesystems
+  - cephfilesystemsubvolumegroups
+  verbs: [get, list, watch]
+# Reaching apps
+- apiGroups: [gateway.networking.k8s.io]
+  resources: [backendtlspolicies, gatewayclasses, gateways, httproutes, tcproutes]
+  verbs: [get, list, watch]
+- apiGroups: [traefik.io]
+  resources: [ingressroutes, middlewares]
+  verbs: [get, list, watch]
+- apiGroups: [externaldns.k8s.io]
+  resources: [dnsendpoints]
+  verbs: [get, list, watch]
+- apiGroups: [cert-manager.io]
+  resources: [clusterissuers]
+  verbs: [get, list, watch]
+- apiGroups: [trust.cert-manager.io]
+  resources: [bundles]
+  verbs: [get, list, watch]
+# The network
+- apiGroups: [cilium.io]
+  resources:
+  - ciliumbgpadvertisements
+  - ciliumbgpclusterconfigs
+  - ciliumbgpnodeconfigs
+  - ciliumbgppeerconfigs
+  - ciliumclusterwidenetworkpolicies
+  - ciliumendpoints
+  - ciliumidentities
+  - ciliumloadbalancerippools
+  - ciliumnetworkpolicies
+  - ciliumnodes
+  verbs: [get, list, watch]
+# Monitoring
+- apiGroups: [monitoring.coreos.com]
+  resources: [alertmanagers, podmonitors, prometheuses, prometheusrules, servicemonitors]
+  verbs: [get, list, watch]
+# Logins
+- apiGroups: [kaniop.rs]
+  resources: [kanidmgroups, kanidmoauth2clients, kanidms]
+  verbs: [get, list, watch]
