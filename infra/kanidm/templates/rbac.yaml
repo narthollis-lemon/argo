@@ -1,8 +1,8 @@
-# Replaces the chart's role, which allows all of this and more in every namespace.
+# Replaces the chart's role, which allows far more, in every namespace.
 # Check for new needs when upgrading Kaniop: its ClusterRole is in the chart.
 #
-# Kaniop won't start unless it can list all of these everywhere, so it can still read every
-# secret in the cluster. It can only change things, or run commands in pods, in this namespace.
+# Kaniop exits at startup if it can't list any one of these across the whole cluster, even the
+# types we don't use it for. That includes every secret. It can't change anything with this role.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -10,12 +10,9 @@ metadata:
 rules:
 - apiGroups: [kaniop.rs]
   resources: ['*']
-  verbs: [get, list, watch, update, patch]
-- apiGroups: ['']
-  resources: [namespaces]
   verbs: [get, list, watch]
 - apiGroups: ['']
-  resources: [configmaps, secrets, services]
+  resources: [configmaps, namespaces, secrets, services]
   verbs: [list, watch]
 - apiGroups: [apps]
   resources: [deployments, statefulsets]
@@ -23,12 +20,6 @@ rules:
 - apiGroups: [networking.k8s.io]
   resources: [ingresses]
   verbs: [list, watch]
-- apiGroups: [gateway.networking.k8s.io]
-  resources: [backendtlspolicies, httproutes]
-  verbs: [list, watch]
-- apiGroups: [events.k8s.io]
-  resources: [events]
-  verbs: [create, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -76,3 +67,33 @@ subjects:
 - kind: ServiceAccount
   name: kaniop
   namespace: {{ .Release.Namespace }}
+{{- range .Values.appNamespaces }}
+---
+# For the login clients and groups in this namespace: their status, and events about them
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kaniop-resources
+  namespace: {{ . }}
+rules:
+- apiGroups: [kaniop.rs]
+  resources: ['*']
+  verbs: [update, patch]
+- apiGroups: [events.k8s.io]
+  resources: [events]
+  verbs: [create, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kaniop-resources
+  namespace: {{ . }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kaniop-resources
+subjects:
+- kind: ServiceAccount
+  name: kaniop
+  namespace: {{ $.Release.Namespace }}
+{{- end }}
