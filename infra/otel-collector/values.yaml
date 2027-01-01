@@ -75,9 +75,10 @@ pod-logs:
         - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and IsMatch(log.body, " I \\| cephcmd: (Checking mgr_role|successfully checked mgr_role|active mgr is still the same)")'
         # Log rotation
         - 'resource.attributes["k8s.namespace.name"] == "rook-ceph" and resource.attributes["k8s.container.name"] == "log-collector"'
-        # Kaniop reads every group and login client once a minute, which was about 90% of
-        # Kanidm's logs. Reads with a warning or error are kept.
-        - 'resource.attributes["k8s.container.name"] == "kanidm" and IsMatch(log.body, "^\\S+ INFO +request .* method: GET \\| uri: /v1/(auth/valid|group/[^/ ]+|oauth2/[^/ ]+) .* status_code: 200 ") and not IsMatch(log.body, "(?m)^\\S+ (WARN|ERROR) ")'
+        # Kanidm can't log less than info, which is mostly Kaniop reading every group and login
+        # client once a minute. This keeps requests that failed, or had a warning or error.
+        - 'resource.attributes["k8s.container.name"] == "kanidm" and IsMatch(log.body, "^[0-9a-f-]{36} INFO ") and not IsMatch(log.body, "(?m)^[0-9a-f-]{36} (WARN|ERROR) ") and not IsMatch(log.body, "^[^\\n]* status_code: [45][0-9]{2} ")'
+        # Kaniop's own messages about those checks, and its backup scan, which we don't use
         - 'resource.attributes["k8s.namespace.name"] == "kanidm" and IsMatch(log.body, "\"level\":\"INFO\",\"fields\":\\{\"message\":\"(reconciling (group|oauth2 client)|discovery scan tick completed)\"")'
         # Connections that never sent a request
         - 'resource.attributes["k8s.container.name"] == "kanidm" and IsMatch(log.body, "connection timed out waiting for initial request data$")'
