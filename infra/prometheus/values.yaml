@@ -22,6 +22,14 @@ kube-prometheus-stack:
               requests:
                 storage: 25Gi
 
+      # Keeps slow trends for years: see templates/history.yaml
+      remoteWrite:
+      - url: http://history.monitoring:9090/api/v1/write
+        writeRelabelConfigs:
+        - sourceLabels: [__name__]
+          regex: (disk|history):.+
+          action: keep
+
       # Resources: Adjust based on your cluster size
       resources:
         requests:
@@ -35,6 +43,15 @@ kube-prometheus-stack:
     enabled: true
     admin:
       existingSecret: grafana-admin # from templates/grafana-admin.yaml
+    additionalDataSources:
+    - name: History
+      uid: history
+      type: prometheus
+      url: http://history.monitoring:9090
+      access: proxy
+      jsonData:
+        httpMethod: POST
+        timeInterval: 2m
     grafana.ini:
       server:
         root_url: https://grafana.moya.lemon.narthollis.net

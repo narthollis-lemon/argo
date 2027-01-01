@@ -1,0 +1,76 @@
+# The main Prometheus only keeps 10 days. It copies slow trends here (remoteWrite in
+# values.yaml), which are few enough to keep for years: anything named disk:* or
+# history:*. They're recorded in rules/history.yaml and infra/smartctl-exporter.
+apiVersion: monitoring.coreos.com/v1
+kind: Prometheus
+metadata:
+  name: history
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  enableRemoteWriteReceiver: true
+  # Matches nothing: it only receives. With no selector at all, the operator
+  # wouldn't write a config.
+  serviceMonitorSelector:
+    matchLabels:
+      prometheus: history
+  retention: 5y
+  retentionSize: 1500MB
+  storage:
+    volumeClaimTemplate:
+      spec:
+        storageClassName: fast-block
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 2Gi
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  automountServiceAccountToken: false
+  securityContext:
+    fsGroup: 2000
+    runAsGroup: 2000
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: history
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    app.kubernetes.io/name: prometheus
+    operator.prometheus.io/name: history
+  ports:
+  - name: http-web
+    port: 9090
+    targetPort: http-web
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: history
+  namespace: {{ .Release.Namespace }}
+  labels:
+    release: {{ .Release.Name }} # Prometheus ignores rules without it
+spec:
+  {{- .Files.Get "rules/history.yaml" | nindent 2 }}
+---
+# Grafana loads any ConfigMap with this label
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: history-dashboard
+  namespace: {{ .Release.Namespace }}
+  labels:
+    grafana_dashboard: "1"
+data:
+  history.json: |
+    {{- .Files.Get "dashboards/history.json" | nindent 4 }}

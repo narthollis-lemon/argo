@@ -1,0 +1,11 @@
+# Grafana loads any ConfigMap with this label
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: disk-wear-dashboard
+  namespace: {{ .Release.Namespace }}
+  labels:
+    grafana_dashboard: "1"
+data:
+  disk-wear.json: |
+    {{- .Files.Get "dashboards/disk-wear.json" | nindent 4 }}

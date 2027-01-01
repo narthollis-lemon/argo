@@ -58,3 +58,30 @@ groups:
     annotations:
       summary: Disk has sectors it can't read
       description: '{{ $labels.device }} on {{ $labels.instance }} has {{ $value }} unreadable sectors ({{ $labels.attribute_name }}).'
+
+# Every disk:* metric is kept for years: see history.yaml in infra/prometheus
+- name: disk-writes
+  interval: 2m
+  rules:
+  # Bytes per second, averaged over a day. Named like the wear metric: by node, and
+  # nvme0 rather than nvme0n1.
+  - record: disk:written_bytes:rate1d
+    expr: |
+      sum by (instance, device) (
+        label_replace(
+          label_replace(
+            rate(node_disk_written_bytes_total{device=~"sd[a-z]+|nvme[0-9]+n[0-9]+"}[1d])
+              * on (instance) group_left (nodename) node_uname_info,
+            "instance", "$1", "nodename", "(.+)"
+          ),
+          "device", "$1", "device", "(nvme[0-9]+)n[0-9]+"
+        )
+      )
+        and on (instance, device) disk:write_life_used:percent
+- name: disk-health
+  interval: 2m
+  rules:
+  - record: disk:temperature_celsius:avg1h
+    expr: max by (instance, device) (avg_over_time(smartctl_device_temperature{temperature_type="current"}[1h]))
+  - record: disk:reallocated_sectors
+    expr: max by (instance, device) (smartctl_device_attribute{attribute_id="5", attribute_value_type="raw"})
