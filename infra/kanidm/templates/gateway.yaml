@@ -48,7 +48,7 @@ spec:
         kind: Middleware
         name: local-network
 ---
-# A copy of the one in apps/media, as routes can only use their own namespace's.
+# Like the one in apps/media, plus the nodes. Routes can only use their own namespace's.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -62,6 +62,7 @@ spec:
     - 10.244.0.0/16
     - 2403:581c:2a42::/48
     - 2404:e80:a3fa::/48
+    - fd00:174::/64 # the nodes, whose API servers fetch Kanidm's signing keys
     - fd00:10:244::/56
     - fe80::/10
 ---
