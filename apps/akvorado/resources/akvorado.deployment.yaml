@@ -156,7 +156,10 @@ spec:
         env:
         - name: AKVORADO_CFG_CONSOLE_DATABASE_DSN
           value: /data/console.sqlite
-        # It only listens inside the pod, so the kubelet can't check it over the network
+        ports:
+        - name: console
+          containerPort: 8083
+        # The network policy doesn't let the kubelet reach it, so check from inside
         readinessProbe:
           exec:
             command: [/usr/local/bin/akvorado, healthcheck, --http, 127.0.0.1:8083]

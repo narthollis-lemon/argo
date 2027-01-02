@@ -1,8 +1,9 @@
 # Shows what every device on the home network talks to, from the router's flow records:
 #   router -> inlet -> Kafka -> outlet -> ClickHouse -> console
 #
-# The console has no login, so it isn't exposed. To open it at http://localhost:8083 :
-#   kubectl --context moya-admin -n akvorado port-forward deploy/akvorado 8083
+# The console is at https://flows.moya.lemon.narthollis.net, on the home network only. It has
+# no login of its own: the private gateway signs people in with Kanidm first, and only lets in
+# members of the akvorado-users group.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -34,3 +35,9 @@ resources:
 - resources/kafka.yaml
 - resources/networkpolicy.yaml
 - resources/podmonitor.yaml
+- resources/certificate.yaml
+- resources/dnsendpoint.yaml
+- resources/listenerset.yaml
+- resources/login.yaml
+- resources/securitypolicy.yaml
+- resources/httproute.yaml

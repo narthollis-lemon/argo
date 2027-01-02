@@ -37,3 +37,16 @@ spec:
   - name: http
     port: 8080
     targetPort: orchestrator
+---
+# For the private gateway. Nothing else can reach it: see networkpolicy.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: akvorado-console
+spec:
+  selector:
+    app.kubernetes.io/name: akvorado
+  ports:
+  - name: http
+    port: 80
+    targetPort: console
