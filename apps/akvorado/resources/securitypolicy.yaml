@@ -36,6 +36,15 @@ spec:
     cookieConfig:
       # Envoy leaves this off its cookies unless asked, and browsers then each pick their own
       sameSite: Lax
+    # The console's page fetches data in the background. When the login has run out, those
+    # requests get a plain 401 and not a redirect to Kanidm, which they couldn't follow anyway.
+    # Each redirect also leaves two cookies behind for ten minutes, and a page left open piled
+    # up so many that Envoy reset the connection when the person tried to sign in again.
+    # Browsers mark background requests this way; loading the page itself still redirects.
+    denyRedirect:
+      headers:
+      - name: sec-fetch-dest
+        value: empty
     # Only here to carry the ID token from the login to the jwt check below. The route takes
     # the header off again, so the console never sees it.
     forwardIDToken:
