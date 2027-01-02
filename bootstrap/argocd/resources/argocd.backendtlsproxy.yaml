@@ -4,13 +4,15 @@ metadata:
   name: argocd-server
 spec:
   targetRefs:
-    - group: core
+    # The group has to be written the way the routes' backendRefs write it. Envoy Gateway
+    # ignores the policy otherwise, and then talks plain HTTP to argocd-server.
+    - group: ""
       kind: Service
       name: argocd-server
       sectionName: https
   validation:
     hostname: argocd-server.argocd.svc
     caCertificateRefs:
-      - group: core
+      - group: ""
         kind: ConfigMap
-        name: cluster-ca-bundle 
+        name: cluster-ca-bundle
