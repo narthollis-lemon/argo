@@ -1,0 +1,18 @@
+# Envoy gives a site 15 seconds to send its whole response unless told otherwise, which cuts
+# off downloads, streams and slow queries. Traefik had no such limit. This turns it off for
+# every site on the gateway, and with it off Envoy also stops closing idle streams.
+#
+# A site with a BackendTrafficPolicy of its own gets only that one, not this.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: public
+  namespace: envoy-gateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public
+  timeout:
+    http:
+      requestTimeout: 0s
