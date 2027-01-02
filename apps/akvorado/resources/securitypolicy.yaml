@@ -36,15 +36,25 @@ spec:
     cookieConfig:
       # Envoy leaves this off its cookies unless asked, and browsers then each pick their own
       sameSite: Lax
+    # The console's page fetches data in the background. When the login has run out, those
+    # requests get a plain 401 and not a redirect to Kanidm, which they couldn't follow anyway.
+    # Each redirect also leaves two cookies behind for ten minutes, and a page left open piled
+    # up so many that Envoy reset the connection when the person tried to sign in again.
+    # Browsers mark background requests this way; loading the page itself still redirects.
+    denyRedirect:
+      headers:
+      - name: sec-fetch-dest
+        value: empty
     # Only here to carry the ID token from the login to the jwt check below. The route takes
     # the header off again, so the console never sees it.
     forwardIDToken:
       header: x-id-token
-    # Several requests arriving together just as the access token runs out can each use the
-    # same refresh token (envoyproxy/envoy#49631). Kanidm takes a reused refresh token as
-    # stolen and ends the session, so the person has to sign in again. If that happens, set
-    # this to false, and the gateway sends people back through Kanidm every 15 minutes instead.
-    refreshToken: true
+    # Off, so the login lasts 15 minutes and then goes back through Kanidm, which is quick
+    # while the Kanidm session lasts. With it on, the console's page sends several requests at
+    # once as the access token runs out, and each uses the same refresh token
+    # (envoyproxy/envoy#49631). Kanidm takes a reused refresh token as stolen and ends the
+    # session, and the proxies then asked Kanidm for a new token on every request.
+    refreshToken: false
   # Tells the console who signed in, in the headers it reads by default. Envoy's login can't do
   # that by itself, so this reads the ID token the login put in x-id-token, checks Kanidm
   # signed it for this client, and copies the name and email out of it. Envoy drops any of
