@@ -163,7 +163,7 @@ pod-logs:
           statements:
           - merge_maps(log.attributes, ExtractPatterns(log.body, "^(?P<client>[^ ]+) [^ ]+ [^ ]+ \\[[^]]+\\] \"(?P<method>[A-Z]+) (?P<path>[^ ]+) [^\"]*\" (?P<status>[0-9]{3}) "), "upsert")
           - merge_maps(log.attributes, ExtractPatterns(log.body, "\" [0-9]{3} [^ ]+ \"[^\"]*\" \"(?P<user_agent>[^\"]*)\""), "upsert")
-          # Behind Traefik, "client" is Traefik. This is the real one, where it's logged.
+          # Behind the gateway, "client" is the gateway. This is the real one, where it's logged.
           - merge_maps(log.attributes, ExtractPatterns(log.body, "\" \"(?P<forwarded_for>[0-9a-fA-F:.]{3,}[^\"]*)\"( |$)"), "upsert")
           - set(log.attributes["status"], Int(log.attributes["status"]))
           - set(log.attributes["_level"], "info")
@@ -208,7 +208,7 @@ pod-logs:
           - merge_maps(log.attributes, ExtractPatterns(log.body, "^.{0,45}?(?:\\[|\\| ?|::|\\t)(?P<_level>(?i:trace|debug|info|warning|warn|error|fatal|critical))(?:\\]| *\\||::|\\t)"), "upsert")
           - merge_maps(log.attributes, ExtractPatterns(log.body, "^\\[?[0-9][0-9TZ:.-]+ (?P<_level>TRC|VRB|DBG|INF|WRN|ERR|FTL)\\b"), "upsert")
           # The level has its own field now, and Seq shows the time, so remove them from the
-          # message. Used by Sonarr, Radarr and Lidarr, then Seq, Traefik and SABnzbd.
+          # message. Used by Sonarr, Radarr and Lidarr, then Seq and SABnzbd.
           - replace_pattern(log.body, "^\\[(Trace|Debug|Info|Warn|Error|Fatal)\\] ", "")
           - replace_pattern(log.body, "^\\[[0-9:]{8} (VRB|DBG|INF|WRN|ERR|FTL)\\] ", "")
           - replace_pattern(log.body, "^[0-9-]{10}T[0-9:.]+Z (TRC|DBG|INF|WRN|ERR|FTL) ", "")
