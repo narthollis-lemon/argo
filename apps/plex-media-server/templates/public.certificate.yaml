@@ -4,8 +4,11 @@ metadata:
   name: plex-moya-lemon-narthollis-net-tls
   namespace: {{ .Release.Namespace }}
 spec:
+  # Proved through DNS, like the other sites, so renewing doesn't depend on
+  # Let's Encrypt or cert-manager reaching this site over plain HTTP.
   issuerRef:
-    name: plex-letsencrypt
+    name: narthollis-net-dns-01
+    kind: ClusterIssuer
   dnsNames:
   - plex.moya.lemon.narthollis.net
   secretName: plex-moya-lemon-narthollis-net-tls
