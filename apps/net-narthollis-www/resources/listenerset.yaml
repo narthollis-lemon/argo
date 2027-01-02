@@ -1,0 +1,35 @@
+# Adds this site to the shared public Envoy gateway. The plain HTTP listener
+# and its redirect to HTTPS belong to that gateway.
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: net-narthollis-www
+  namespace: SET_BY_ARGO
+spec:
+  parentRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public
+    namespace: envoy-gateway-system
+  # A listener per name, as a shared gateway picks the listener by hostname.
+  listeners:
+  - protocol: HTTPS
+    port: 443
+    name: apex
+    hostname: narthollis.net
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - group: ""
+        kind: Secret
+        name: narthollis-net-tls
+  - protocol: HTTPS
+    port: 443
+    name: www
+    hostname: www.narthollis.net
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - group: ""
+        kind: Secret
+        name: www-narthollis-net-tls
