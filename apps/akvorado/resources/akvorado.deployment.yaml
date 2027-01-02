@@ -1,0 +1,187 @@
+# All of Akvorado is in one pod, so a config change restarts every part together.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: akvorado
+spec:
+  revisionHistoryLimit: 2
+  # Stop the old pod first, as only one node can use the volume. Recreate would do
+  # too, but the API server rejects changing to it in one step.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: akvorado
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: akvorado
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 1
+            preference:
+              matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      # These keep running. Each one has to start before the next, and before the containers.
+      initContainers:
+      - name: geoip
+        image: curlimages/curl
+        restartPolicy: Always
+        command: [sh, /config/geoip.sh]
+        startupProbe:
+          exec:
+            command: [test, -f, /tmp/tried]
+          periodSeconds: 2
+          failureThreshold: 450
+        securityContext: &locked-down
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+        volumeMounts:
+        - name: config
+          mountPath: /config
+        - name: geoip
+          mountPath: /geoip
+        - name: geoip-tmp
+          mountPath: /tmp
+        resources:
+          requests:
+            cpu: 1m
+            memory: 16Mi
+          limits:
+            memory: 64Mi
+      - name: orchestrator
+        image: quay.io/akvorado/akvorado
+        restartPolicy: Always
+        args: [orchestrator, /config/akvorado.yaml]
+        ports:
+        - name: orchestrator
+          containerPort: 8080
+        startupProbe:
+          httpGet: &orchestrator-health
+            port: orchestrator
+            path: /api/v0/healthcheck
+          periodSeconds: 2
+          failureThreshold: 60
+        livenessProbe:
+          httpGet: *orchestrator-health
+          periodSeconds: 30
+        securityContext: *locked-down
+        volumeMounts:
+        - name: config
+          mountPath: /config
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+      containers:
+      - name: inlet
+        image: quay.io/akvorado/akvorado
+        args: [inlet, http://localhost:8080]
+        ports:
+        - name: flows
+          containerPort: 2055
+          protocol: UDP
+        - name: inlet
+          containerPort: 8081
+        livenessProbe:
+          httpGet: &inlet-health
+            port: inlet
+            path: /api/v0/healthcheck
+          initialDelaySeconds: 30
+          periodSeconds: 30
+        readinessProbe:
+          httpGet: *inlet-health
+        securityContext: *locked-down
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+      - name: outlet
+        image: quay.io/akvorado/akvorado
+        args: [outlet, http://localhost:8080]
+        env:
+        # Without this, a restart drops flows until the router next describes their format
+        - name: AKVORADO_CFG_OUTLET_FLOW_STATEPERSISTFILE
+          value: /run/akvorado/flow.state
+        ports:
+        - name: outlet
+          containerPort: 8082
+        livenessProbe:
+          httpGet: &outlet-health
+            port: outlet
+            path: /api/v0/healthcheck
+          initialDelaySeconds: 30
+          periodSeconds: 30
+        readinessProbe:
+          httpGet: *outlet-health
+        securityContext: *locked-down
+        volumeMounts:
+        - name: run
+          mountPath: /run/akvorado
+        - name: geoip
+          mountPath: /geoip
+          readOnly: true
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+      - name: console
+        image: quay.io/akvorado/akvorado
+        args: [console, http://localhost:8080]
+        env:
+        - name: AKVORADO_CFG_CONSOLE_DATABASE_DSN
+          value: /data/console.sqlite
+        # It only listens inside the pod, so the kubelet can't check it over the network
+        readinessProbe:
+          exec:
+            command: [/usr/local/bin/akvorado, healthcheck, --http, 127.0.0.1:8083]
+          periodSeconds: 30
+          timeoutSeconds: 5
+        securityContext: *locked-down
+        volumeMounts:
+        - name: console
+          mountPath: /data
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 512Mi
+      volumes:
+      - name: config
+        configMap:
+          name: akvorado
+      - name: geoip
+        emptyDir: {}
+      - name: geoip-tmp
+        emptyDir: {}
+      - name: run
+        emptyDir: {}
+      - name: console
+        persistentVolumeClaim:
+          claimName: akvorado-console

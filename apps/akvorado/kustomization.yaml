@@ -1,0 +1,36 @@
+# Shows what every device on the home network talks to, from the router's flow records:
+#   router -> inlet -> Kafka -> outlet -> ClickHouse -> console
+#
+# The console has no login, so it isn't exposed. To open it at http://localhost:8083 :
+#   kubectl --context moya-admin -n akvorado port-forward deploy/akvorado 8083
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+images:
+- name: quay.io/akvorado/akvorado
+  newTag: 2026.12.0
+- name: apache/kafka
+  newTag: 4.3.2
+- name: clickhouse/clickhouse-server
+  newTag: 26.8.83.3
+- name: curlimages/curl
+  newTag: 8.24.0
+
+# These get a new name when they change, which restarts whatever uses them
+configMapGenerator:
+- name: akvorado
+  files:
+  - files/akvorado.yaml
+  - files/geoip.sh
+- name: clickhouse
+  files:
+  - files/clickhouse.xml
+
+resources:
+- resources/akvorado.deployment.yaml
+- resources/akvorado.services.yaml
+- resources/console-db.pvc.yaml
+- resources/clickhouse.yaml
+- resources/kafka.yaml
+- resources/networkpolicy.yaml
+- resources/podmonitor.yaml

@@ -1,0 +1,18 @@
+# If flows go missing, akvorado_outlet_core_flows_errors_total says why
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: akvorado
+  labels:
+    release: moya-prometheus # Prometheus ignores it without this
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: akvorado
+  podMetricsEndpoints:
+  - port: orchestrator
+    path: /api/v0/metrics
+  - port: inlet
+    path: /api/v0/metrics
+  - port: outlet
+    path: /api/v0/metrics

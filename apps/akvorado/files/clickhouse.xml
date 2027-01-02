@@ -1,0 +1,27 @@
+<clickhouse>
+  <logger>
+    <!-- Only to the console, which the log collector reads -->
+    <level>information</level>
+    <console>1</console>
+    <log remove="1"/>
+    <errorlog remove="1"/>
+  </logger>
+
+  <!-- Its logs about itself would be bigger than our data. query_log stays, as Akvorado's
+       docs use it for troubleshooting. -->
+  <query_log>
+    <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+  </query_log>
+  <asynchronous_insert_log remove="1"/>
+  <asynchronous_metric_log remove="1"/>
+  <error_log remove="1"/>
+  <latency_log remove="1"/>
+  <metric_log remove="1"/>
+  <part_log remove="1"/>
+  <processors_profile_log remove="1"/>
+  <query_metric_log remove="1"/>
+  <query_thread_log remove="1"/>
+  <query_views_log remove="1"/>
+  <text_log remove="1"/>
+  <trace_log remove="1"/>
+</clickhouse>
