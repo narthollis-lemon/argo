@@ -67,6 +67,10 @@
             "allowedVersions": "/^\\d+\\.(3|8)\\./"
         },
         {
+            "matchDepNames": ["gateway-helm", "gateway-crds-helm"],
+            "groupName": "envoy gateway"
+        },
+        {
             "matchPackageNames": ["lscr.io/linuxserver/lidarr"],
             "allowedVersions": "<8.0.0"
         },

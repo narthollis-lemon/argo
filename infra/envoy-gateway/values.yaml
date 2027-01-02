@@ -1,0 +1,28 @@
+# The controller only. The GatewayClass, EnvoyProxy and Gateways are in infra/gateways.
+gateway-helm:
+  # This part of the chart holds Gateway API v1.6 types and an admission policy that guards
+  # them. infra/gateway-api installs v1.7, which Traefik needs, and the same policy, so leave
+  # both to it. It also holds Envoy Gateway's own types, which come from the chart below.
+  crds:
+    enabled: false
+
+  config:
+    envoyGateway:
+      provider:
+        type: Kubernetes
+        kubernetes:
+          # There is only one replica. Renewing the lease every 2 seconds wears the disks.
+          leaderElection:
+            disable: true
+
+  # ListenerSets need nothing turned on here. The controller watches them whenever the
+  # cluster has the type:
+  # https://github.com/envoyproxy/gateway/blob/v1.10.1/internal/provider/kubernetes/controller.go#L2561
+
+gateway-crds-helm:
+  crds:
+    envoyGateway:
+      enabled: true
+    # infra/gateway-api is the only place these come from.
+    gatewayAPI:
+      enabled: false
