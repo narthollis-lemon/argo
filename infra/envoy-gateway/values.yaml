@@ -8,6 +8,12 @@ gateway-helm:
 
   config:
     envoyGateway:
+      # At info the controller logs every Service and route it reads, each time anything in
+      # the cluster changes: about 1,100 lines an hour. Problems with a route or policy show in
+      # that resource's status, and as warnings or errors here.
+      logging:
+        level:
+          default: warn
       provider:
         type: Kubernetes
         kubernetes:
