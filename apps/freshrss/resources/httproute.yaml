@@ -5,9 +5,9 @@ metadata:
 spec:
   parentRefs:
   - group: gateway.networking.k8s.io
-    kind: Gateway
+    kind: ListenerSet
     name: freshrss
-    sectionName: https-gw
+    sectionName: https
   rules:
   - matches:
     - path:

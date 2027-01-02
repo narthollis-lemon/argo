@@ -17,7 +17,7 @@ labels:
   includeTemplates: true
 
 resources:
-- resources/gateway.yaml
+- resources/listenerset.yaml
 - resources/dnsendpoint.yaml
 - resources/public.certificate.yaml
 - resources/letsencrypt.issuer.yaml
