@@ -1,0 +1,7 @@
+apiVersion: narthollis.net/v1alpha1
+kind: ArgoApplication
+metadata:
+  # Envoy Gateway runs a Gateway's proxies in its own namespace, so the Gateways live there too.
+  namespace: envoy-gateway-system
+spec:
+  kustomize: {}

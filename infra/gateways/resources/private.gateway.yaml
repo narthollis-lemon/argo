@@ -1,0 +1,26 @@
+# Reachable from the home network only, on 192.168.175.11 and 2404:e80:a3fa:1000::11.
+#
+# Nothing here checks where a request comes from. It is private because of the network: the
+# IPv4 address is not routable from the internet, and the router drops inbound IPv6 to every
+# address it hasn't been told to allow. So 2404:e80:a3fa:1000::11 must never be added to the
+# router's allow rules, and 192.168.175.11 must never be a port forward target.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: private
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: envoy-private
+  # Apps bring their own HTTPS listeners and certificates with a ListenerSet.
+  allowedListeners:
+    namespaces:
+      from: All
+  listeners:
+  # A Gateway needs a listener of its own. This one is shared: it redirects to HTTPS, and apps
+  # attach to it only for cert-manager's HTTP-01 solver routes.
+  - name: http
+    protocol: HTTP
+    port: 80
+    allowedRoutes:
+      namespaces:
+        from: All

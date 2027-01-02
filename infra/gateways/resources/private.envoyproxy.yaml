@@ -1,0 +1,54 @@
+# The proxies behind the private Gateway.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: private
+  namespace: envoy-gateway-system
+  annotations:
+    # The CRD comes from the envoy-gateway app, which may not have synced yet.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  # Listen on IPv4 and IPv6. This also makes the Service RequireDualStack.
+  ipFamily: DualStack
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        # Without a name the Service and Deployment get a hash on the end.
+        name: envoy-private
+        type: LoadBalancer
+        annotations:
+          # Only what's listed is assigned, so keep the IPv4 address here too.
+          io.cilium/lb-ipam-ips: "192.168.175.11,2404:e80:a3fa:1000::11"
+        labels:
+          # Puts the Service in the lb-blue address pool, which is announced over BGP.
+          bgp: blue
+        # Keeps the client's address. It also means only nodes running a proxy pod take traffic.
+        externalTrafficPolicy: Local
+      envoyDeployment:
+        name: envoy-private
+        replicas: 2
+        pod:
+          # One pod per node, so losing a node leaves the other pod serving. Any node will do,
+          # arm64 included. The hash makes a rollout count only its own new pods.
+          topologySpreadConstraints:
+          - maxSkew: 1
+            topologyKey: kubernetes.io/hostname
+            whenUnsatisfiable: DoNotSchedule
+            labelSelector:
+              matchLabels:
+                gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
+                gateway.envoyproxy.io/owning-gateway-name: private
+            matchLabelKeys:
+            - pod-template-hash
+        container:
+          # Starting points: the default request is 100m and 512Mi, far more than an idle Envoy
+          # uses here. Adjust once there's real usage to look at.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      envoyPDB:
+        minAvailable: 1

@@ -1,0 +1,22 @@
+# Reachable from the internet, on 192.168.175.10 (behind the router's port forward) and
+# 2404:e80:a3fa:1000::10. Only apps meant for the internet attach here.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: public
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: envoy-public
+  # Apps bring their own HTTPS listeners and certificates with a ListenerSet.
+  allowedListeners:
+    namespaces:
+      from: All
+  listeners:
+  # A Gateway needs a listener of its own. This one is shared: it redirects to HTTPS, and apps
+  # attach to it only for cert-manager's HTTP-01 solver routes.
+  - name: http
+    protocol: HTTP
+    port: 80
+    allowedRoutes:
+      namespaces:
+        from: All
