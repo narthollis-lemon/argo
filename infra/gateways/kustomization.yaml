@@ -10,8 +10,10 @@ resources:
   - resources/public.envoyproxy.yaml
   - resources/public.gateway.yaml
   - resources/public.httproute.yaml
+  - resources/public.backendtrafficpolicy.yaml
   - resources/public.clienttrafficpolicy.yaml
   - resources/private.gatewayclass.yaml
   - resources/private.envoyproxy.yaml
   - resources/private.gateway.yaml
   - resources/private.httproute.yaml
+  - resources/private.backendtrafficpolicy.yaml
