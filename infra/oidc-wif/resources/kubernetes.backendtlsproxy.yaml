@@ -4,13 +4,15 @@ metadata:
   name: oidc
 spec:
   targetRefs:
-    - group: core
+    # The group has to be written the way the route's backendRef writes it. Envoy Gateway
+    # ignores the policy otherwise, and then talks plain HTTP to the API server.
+    - group: ""
       kind: Service
       name: kubernetes
       sectionName: https
   validation:
     hostname: kubernetes.default.svc.cluster.local
     caCertificateRefs:
-      - group: core
+      - group: ""
         kind: ConfigMap
         name: kube-root-ca.crt

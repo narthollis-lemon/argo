@@ -4,8 +4,15 @@ metadata:
   name: oidc-moya-lemon-narthollis-net-tls
   namespace: default
 spec:
+  # Proved through DNS, like the other sites, so renewing doesn't depend on
+  # Let's Encrypt or cert-manager reaching this site over plain HTTP.
+  #
+  # It does now depend on this site being up with a valid certificate, as cert-manager
+  # logs in to Route 53 through it. If the certificate is ever left to expire, renewing
+  # can't fix itself: issue one another way first (an HTTP-01 issuer, for instance).
   issuerRef:
-    name: oidc-letsencrypt
+    name: narthollis-net-dns-01
+    kind: ClusterIssuer
   dnsNames:
   - oidc.moya.lemon.narthollis.net
   secretName: oidc-moya-lemon-narthollis-net-tls
