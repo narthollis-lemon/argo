@@ -31,6 +31,12 @@ spec:
     - path:
         type: PathPrefix
         value: /
+    filters:
+    # The gateway has read the name out of this token by now (securitypolicy.yaml), and the
+    # site has no use for the token itself
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        remove: [x-id-token]
     backendRefs:
     - group: ""
       kind: Service
