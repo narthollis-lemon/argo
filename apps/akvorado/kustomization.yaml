@@ -13,7 +13,7 @@ images:
 - name: apache/kafka
   newTag: 4.3.2
 - name: clickhouse/clickhouse-server
-  newTag: 26.8.83.3
+  newTag: 26.8.84.2
 - name: curlimages/curl
   newTag: 8.24.0
 
