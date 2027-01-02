@@ -4,8 +4,10 @@ metadata:
   name: argocd-moya-lemon-narthollis-net-tls
   namespace: default
 spec:
+  # Proved through DNS, as Let's Encrypt can't reach the private gateway.
   issuerRef:
-    name: argocd-letsencrypt
+    name: narthollis-net-dns-01
+    kind: ClusterIssuer
   dnsNames:
   - argocd.moya.lemon.narthollis.net
   secretName: argocd-moya-lemon-narthollis-net-tls
