@@ -1,0 +1,20 @@
+# HTTP/3 for the public fleet. It only takes effect on HTTPS listeners, which come from the
+# apps' ListenerSets: a policy on the whole Gateway covers those too, unless a ListenerSet has a
+# ClientTrafficPolicy of its own, which then replaces this one for its listeners.
+#
+# If HTTP/3 connections stall, look at UDP receive offload first: others have needed to turn off
+# Envoy's `prefer_gro` on the QUIC listener. Deleting this policy turns HTTP/3 off again.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: public-http3
+  namespace: envoy-gateway-system
+  annotations:
+    # The CRD comes from the envoy-gateway app, which may not have synced yet.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public
+  http3: {}
