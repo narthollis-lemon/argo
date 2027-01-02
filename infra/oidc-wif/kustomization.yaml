@@ -9,7 +9,7 @@ resources:
   - resources/oidc.certificate.yaml
   - resources/oidc.gateway.yaml
   - resources/oidc.httproute.yaml
-  - resources/oidc.issuer.yaml
+  - resources/oidc.listenerset.yaml
 
 labels:
   - pairs:
