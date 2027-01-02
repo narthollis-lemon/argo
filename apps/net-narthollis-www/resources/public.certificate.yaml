@@ -1,12 +1,31 @@
+# One certificate per name. With both names on one certificate, a browser may
+# reuse its HTTP/2 connection to one name for the other, which would then get
+# the wrong listener's routes. Envoy Gateway guards against that by turning
+# HTTP/2 off for listeners whose certificates overlap.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: narthollis-net-tls
   namespace: SET_BY_ARGO
 spec:
+  # Proved through DNS, like the other sites, so renewing doesn't depend on
+  # Let's Encrypt or cert-manager reaching this site over plain HTTP.
   issuerRef:
-    name: net-narthollis-www-letsencrypt
+    name: narthollis-net-dns-01
+    kind: ClusterIssuer
   dnsNames:
   - narthollis.net
-  - www.narthollis.net
   secretName: narthollis-net-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: www-narthollis-net-tls
+  namespace: SET_BY_ARGO
+spec:
+  issuerRef:
+    name: narthollis-net-dns-01
+    kind: ClusterIssuer
+  dnsNames:
+  - www.narthollis.net
+  secretName: www-narthollis-net-tls

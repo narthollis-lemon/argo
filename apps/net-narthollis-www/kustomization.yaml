@@ -8,10 +8,9 @@ images:
   newTag: main@sha256:6af6736efd0086fdffa5c2d3bf1caf61fbd5d742d131ef4d2232a6a650f3d6c9
 
 resources:
-- resources/gateway.yaml
+- resources/listenerset.yaml
 - resources/dnsendpoint.yaml
 - resources/public.certificate.yaml
-- resources/letsencrypt.issuer.yaml
 - resources/deployment.yaml
 - resources/service.yaml
 - resources/httproute.yaml
