@@ -5,8 +5,9 @@ metadata:
   namespace: {{ .Release.Namespace }}
 spec:
   endpoints:
+  # The public Envoy gateway
   - dnsName: plex.moya.lemon.narthollis.net
     recordType: AAAA
     recordTTL: 300
     targets:
-    - 2404:e80:a3fa:1000::1
+    - 2404:e80:a3fa:1000::10

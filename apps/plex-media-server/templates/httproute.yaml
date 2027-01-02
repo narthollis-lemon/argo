@@ -6,9 +6,9 @@ metadata:
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
-      kind: Gateway
+      kind: ListenerSet
       name: plex
-      sectionName: https-gw
+      sectionName: https
   rules:
     - matches:
       - path:
@@ -20,6 +20,10 @@ spec:
           name: moya-plex-media-server
           port: 32400
           weight: 1
+      # No limit on how long a response may take. Envoy's default is 15 seconds
+      # for the whole response, which would cut off every stream and download.
+      timeouts:
+        request: 0s
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
@@ -29,9 +33,9 @@ metadata:
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
-      kind: Gateway
+      kind: ListenerSet
       name: plex
-      sectionName: plex-gw
+      sectionName: plex
   rules:
     - backendRefs:
         - group: ""
