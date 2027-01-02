@@ -44,9 +44,45 @@ spec:
     # from anywhere but the gateway.
     forwardIDToken:
       header: x-id-token
+    # Puts the access token in the Authorization header, which is where the jwt check below
+    # looks for it. Two things follow for an app behind this. It gets that token as
+    # "Authorization: Bearer ...", which it has to expect. And Envoy removes any Authorization
+    # header the visitor sent, so nobody can bring a token of their own to get past the login,
+    # and an app can't use that header for its own passwords or API keys. Don't turn on
+    # passThroughAuthHeader here: it lets a request with a bearer token skip the login.
+    forwardAccessToken: true
     # On by default, and left on to see whether the gateway survives it: several requests
     # arriving together just as the access token runs out each use the same refresh token
     # (envoyproxy/envoy#49631). Kanidm takes a reused refresh token as stolen and ends the
     # session, so the person has to sign in again. If that happens, set this to false, and the
     # gateway sends people back through Kanidm every 15 minutes instead.
     refreshToken: true
+  # Checks the access token on every request, after the login above has put it in the
+  # Authorization header. It must be signed by Kanidm's key for this client, be issued for
+  # this client, and not be past its 15 minutes. A request that fails gets 401 (403 for the
+  # wrong client), not another trip to Kanidm.
+  #
+  # What it adds: without it, all that proves a visitor signed in is the gateway's own
+  # cookies. What it does not add: it never asks Kanidm, so a session ended in Kanidm still
+  # works until its access token runs out, up to 15 minutes, and then the refresh is refused.
+  # Someone taken out of the group keeps getting in for as long as their sign-in to Kanidm
+  # lasts, because Kanidm doesn't look at the group again on a refresh. To cut them off
+  # sooner, end their session in Kanidm as well.
+  jwt:
+    providers:
+    - name: kanidm
+      issuer: https://auth.moya.lemon.narthollis.net/oauth2/openid/gateway-test
+      audiences: [gateway-test]
+      # The proxies fetch Kanidm's public key themselves, when the policy loads and again
+      # every 5 minutes. A copy older than that is not used, so if Kanidm can't be reached
+      # for longer, people who are signed in get 401 until it is back.
+      remoteJWKS:
+        uri: https://auth.moya.lemon.narthollis.net/oauth2/openid/gateway-test/public_key.jwk
+      # Only there so the echo page shows the check ran: Envoy fills these in from the token
+      # after it passes, and drops any the visitor sent. The access token has no name or
+      # email in it, only the account's ID. Those are in x-id-token.
+      claimToHeaders:
+      - claim: sub
+        header: x-user-id
+      - claim: scope
+        header: x-token-scope
