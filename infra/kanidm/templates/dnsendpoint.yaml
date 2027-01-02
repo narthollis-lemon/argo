@@ -5,13 +5,14 @@ metadata:
   namespace: {{ .Release.Namespace }}
 spec:
   endpoints:
+  # The private Envoy gateway
   - dnsName: auth.moya.lemon.narthollis.net
     recordType: A
     recordTTL: 300
     targets:
-    - 192.168.175.3
+    - 192.168.175.11
   - dnsName: auth.moya.lemon.narthollis.net
     recordType: AAAA
     recordTTL: 300
     targets:
-    - 2404:e80:a3fa:1000::1
+    - 2404:e80:a3fa:1000::11
