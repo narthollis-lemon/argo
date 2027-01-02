@@ -1,0 +1,127 @@
+# https://demo.akvorado.net/docs/configuration
+# The other parts fetch their settings from the orchestrator, so this is all of them.
+# This repo is public: don't name people's devices here.
+
+# Everything runs in one pod, so each part needs its own port
+http:
+  listen: :8080
+
+kafka:
+  topic: flows
+  brokers:
+  - kafka:9092
+  topic-configuration:
+    num-partitions: 1
+    replication-factor: 1
+    config-entries:
+      # Only a buffer, for while ClickHouse is down
+      retention.ms: 86400000 # 1 day
+      segment.bytes: 268435456 # 256 MiB
+      cleanup.policy: delete
+      compression.type: producer
+
+clickhousedb:
+  servers:
+  - clickhouse:9000
+
+clickhouse:
+  # ClickHouse loads its lookup tables from here
+  orchestrator-url: http://akvorado-orchestrator:8080
+  resolutions:
+  # Every flow. The others leave out addresses and ports. Akvorado advises against changing
+  # these much later, as the tables are laid out to suit them when they're first made.
+  - interval: 0
+    ttl: 2160h # 90 days
+  - interval: 1m
+    ttl: 168h # 1 week
+  - interval: 5m
+    ttl: 2160h # 90 days
+  - interval: 1h
+    ttl: 8760h # 1 year
+
+schema:
+  enabled:
+  # IPv4 downloads are addressed to the router. DstAddrNAT is the device they were for.
+  # The router only sends these for IPv4 until RouterOS 7.26, and Akvorado can't read the
+  # IPv6 ones yet.
+  - SrcAddrNAT
+  - DstAddrNAT
+  - SrcPortNAT
+  - DstPortNAT
+  # Not SrcMAC and DstMAC: the router sends its own MAC first, and Akvorado keeps that one
+
+inlet:
+  http:
+    listen: :8081
+  flow:
+    inputs:
+    - type: udp
+      decoder: netflow # and IPFIX
+      listen: :2055
+      workers: 1
+
+outlet:
+  http:
+    listen: :8082
+  metadata:
+    providers:
+    # Interface numbers are from "/interface/print oid" on the router
+    - type: static
+      exporters:
+        192.168.174.1:
+          name: rb5009
+          default:
+            name: other
+            description: Anything not listed
+            speed: 1000
+            boundary: internal
+          ifindexes:
+            2:
+              name: ether1
+              description: Aussie Broadband
+              speed: 2500
+              provider: aussie
+              connectivity: isp
+              boundary: external
+            3:
+              name: ether2
+              description: Launtel
+              speed: 1000
+              provider: launtel
+              connectivity: isp
+              boundary: external
+            11:
+              name: bridge
+              description: Home network
+              speed: 1000
+              boundary: internal
+  core:
+    # The router counts every packet, but doesn't say so, and Akvorado would drop the flows
+    default-sampling-rate: 1
+  geoip:
+    optional: true
+    asn-database:
+    - /geoip/asn.mmdb
+    geo-database:
+    - /geoip/country.mmdb
+  networks:
+    networks:
+      192.168.174.0/24: {name: lan, role: home}
+      2404:e80:a3fa::/64: {name: lan, role: home}
+      fd00:174::/64: {name: lan, role: home}
+      10.244.0.0/16: {name: pods, role: cluster}
+      fd00:10:244::/56: {name: pods, role: cluster}
+      192.168.175.0/24: {name: services, role: cluster}
+      2404:e80:a3fa:1000::/64: {name: services, role: cluster}
+      87.121.94.175/32: {name: router, role: home}
+
+console:
+  http:
+    # Not reachable from outside the pod, as it has no login
+    listen: 127.0.0.1:8083
+  database:
+    saved-filters:
+    - description: Downloads
+      content: InIfBoundary = external
+    - description: Uploads
+      content: OutIfBoundary = external

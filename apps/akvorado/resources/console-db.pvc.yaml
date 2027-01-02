@@ -1,0 +1,12 @@
+# Filters saved in the console. The flows are in ClickHouse's volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: akvorado-console
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Mi
+  storageClassName: fast-block

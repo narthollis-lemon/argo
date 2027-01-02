@@ -1,0 +1,40 @@
+# Nothing here has a login, and it shows what everyone at home connects to. So only let in
+# its own pods, flow records from the router, and Prometheus.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: akvorado
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - podSelector: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: akvorado-outside
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: akvorado
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - ipBlock:
+        cidr: 192.168.174.1/32
+    ports:
+    - port: flows
+      protocol: UDP
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: prometheus
+    ports:
+    - port: orchestrator
+    - port: inlet
+    - port: outlet
