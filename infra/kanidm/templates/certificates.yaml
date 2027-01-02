@@ -1,4 +1,4 @@
-# The gateways serve the public certificate, and check this one on the way to Kanidm.
+# The gateway serves the public certificate, and checks this one on the way to Kanidm.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
