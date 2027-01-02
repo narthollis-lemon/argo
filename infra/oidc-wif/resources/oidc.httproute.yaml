@@ -4,11 +4,6 @@ metadata:
   name: oidc
 spec:
   parentRefs:
-    # Traefik, until the DNS record has moved (see oidc.gateway.yaml)
-    - group: gateway.networking.k8s.io
-      kind: Gateway
-      name: oidc
-      sectionName: https-gw
     - group: gateway.networking.k8s.io
       kind: ListenerSet
       name: oidc
