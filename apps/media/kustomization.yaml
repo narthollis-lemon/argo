@@ -3,8 +3,6 @@ kind: Kustomization
 
 resources:
 - resources/media-library.pvc.yaml
-- resources/media.gateway.yaml
+- resources/listenerset.yaml
 - resources/dnsendpoint.yaml
 - resources/public.certificate.yaml
-- resources/local-network.middleware.yaml
-- resources/letsencrypt.issuer.yaml
