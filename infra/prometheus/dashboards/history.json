@@ -154,7 +154,7 @@
             "type": "prometheus",
             "uid": "history"
           },
-          "expr": "max by (namespace, persistentvolumeclaim) (history:volume_used_bytes) and topk(10, max by (namespace, persistentvolumeclaim) (history:volume_used_bytes @ end()))",
+          "expr": "max by (namespace, persistentvolumeclaim) (history:volume_used_bytes) and topk(10, max by (namespace, persistentvolumeclaim) (last_over_time(history:volume_used_bytes[1d] @ end())))",
           "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}"
         }
       ],
