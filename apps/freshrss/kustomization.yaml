@@ -20,7 +20,6 @@ resources:
 - resources/listenerset.yaml
 - resources/dnsendpoint.yaml
 - resources/public.certificate.yaml
-- resources/letsencrypt.issuer.yaml
 - resources/deployment.yaml
 - resources/data.pvc.yaml
 - resources/service.yaml
