@@ -1,8 +1,8 @@
 external-dns:
   fullnameOverride: external-dns
 
-  # Records come only from DNSEndpoint resources. The Gateways all report Traefik's
-  # LAN address, so records made from them would be wrong for the public sites.
+  # Records come only from DNSEndpoint resources. The public gateway reports its LAN
+  # address, so records made from it would be wrong for the public sites.
   sources:
   - crd
 

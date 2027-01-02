@@ -1,5 +1,5 @@
 # Envoy gives a site 15 seconds to send its whole response unless told otherwise, which cuts
-# off downloads, streams and slow queries. Traefik had no such limit. This turns it off for
+# off downloads, streams and slow queries. This turns it off for
 # every site on the gateway, and with it off Envoy also stops closing idle streams.
 #
 # A site with a BackendTrafficPolicy of its own gets only that one, not this.

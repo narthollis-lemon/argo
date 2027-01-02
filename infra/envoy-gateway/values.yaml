@@ -1,7 +1,7 @@
 # The controller only. The GatewayClass, EnvoyProxy and Gateways are in infra/gateways.
 gateway-helm:
   # This part of the chart holds Gateway API v1.6 types and an admission policy that guards
-  # them. infra/gateway-api installs v1.7, which Traefik needs, and the same policy, so leave
+  # them. infra/gateway-api installs v1.7 and the same policy, so leave
   # both to it. It also holds Envoy Gateway's own types, which come from the chart below.
   crds:
     enabled: false

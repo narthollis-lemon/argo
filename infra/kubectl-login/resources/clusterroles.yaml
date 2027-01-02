@@ -46,9 +46,6 @@ rules:
   - httproutefilters
   - securitypolicies
   verbs: [get, list, watch]
-- apiGroups: [traefik.io]
-  resources: [ingressroutes, middlewares]
-  verbs: [get, list, watch]
 - apiGroups: [externaldns.k8s.io]
   resources: [dnsendpoints]
   verbs: [get, list, watch]
