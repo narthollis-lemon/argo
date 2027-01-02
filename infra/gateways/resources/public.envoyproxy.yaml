@@ -10,6 +10,13 @@ metadata:
 spec:
   # Listen on IPv4 and IPv6. This also makes the Service RequireDualStack.
   ipFamily: DualStack
+  telemetry:
+    # No access log: anyone outside could fill it, and the apps log their own requests. Envoy's
+    # own warnings and errors are still logged. To look into a problem, remove this for a
+    # while, or add "logging: {level: {default: debug}}" under spec. Both take effect on sync, and
+    # the log collector already knows how to read the access log.
+    accessLog:
+      disable: true
   provider:
     type: Kubernetes
     kubernetes:

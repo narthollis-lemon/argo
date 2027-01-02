@@ -107,6 +107,29 @@ pod-logs:
           - set(log.body, log.cache["message"]) where IsString(log.cache["message"])
           - set(log.body, log.cache["msg"]) where IsString(log.cache["msg"])
           - delete_matching_keys(log.attributes, "^(level|msg|message|time|ts)$")
+        # Envoy's access logs are JSON with no level or message. This gives them the same
+        # fields as the other web access logs. A request Envoy couldn't read has no method, so
+        # it shows Envoy's reason instead.
+        - conditions:
+          - resource.attributes["k8s.container.name"] == "envoy" and log.attributes["response_code"] != nil and log.attributes["start_time"] != nil
+          statements:
+          - set(log.attributes["status"], Int(log.attributes["response_code"]))
+          - set(log.attributes["host"], log.attributes[":authority"]) where IsString(log.attributes[":authority"])
+          - set(log.attributes["path"], log.attributes["x-envoy-origin-path"]) where IsString(log.attributes["x-envoy-origin-path"])
+          - set(log.attributes["client"], log.attributes["x-forwarded-for"]) where IsString(log.attributes["x-forwarded-for"])
+          - set(log.attributes["client"], log.attributes["downstream_remote_address"]) where log.attributes["client"] == nil and IsString(log.attributes["downstream_remote_address"])
+          - replace_pattern(log.attributes["client"], "^\\[?([^\\]]+?)\\]?:[0-9]+$", "$${1}") where log.attributes["x-forwarded-for"] == nil
+          - set(log.attributes["user_agent"], log.attributes["user-agent"]) where IsString(log.attributes["user-agent"])
+          # The login's return address carries a one-time code
+          - replace_pattern(log.attributes["path"], "^(/oauth2/callback)\\?.*", "$${1}?***")
+          - set(log.attributes["_level"], "info")
+          - set(log.attributes["_level"], "warn") where log.attributes["status"] >= 400 or log.attributes["response_flags"] != "-"
+          - set(log.attributes["_level"], "error") where log.attributes["status"] >= 500
+          # Plain TCP, which is Plex on 32400
+          - set(log.body, Concat(["TCP", log.attributes["upstream_cluster"]], " ")) where IsString(log.attributes["upstream_cluster"])
+          - set(log.body, Concat([log.attributes["response_code_details"], String(log.attributes["status"])], " ")) where IsString(log.attributes["response_code_details"])
+          - set(log.body, Concat([log.attributes["method"], Concat([log.attributes["host"], log.attributes["path"]], ""), String(log.attributes["status"])], " ")) where IsString(log.attributes["method"]) and IsString(log.attributes["path"])
+          - delete_matching_keys(log.attributes, "^(response_code|:authority|x-envoy-origin-path|x-forwarded-for|user-agent|start_time)$")
         # Kaniop's JSON keeps the message in "fields", and what it was working on in "span" or
         # "spans"
         - conditions:
