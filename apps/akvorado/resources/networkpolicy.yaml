@@ -1,5 +1,6 @@
 # Nothing here has a login, and it shows what everyone at home connects to. So only let in
-# its own pods, flow records from the router, and Prometheus.
+# its own pods, flow records from the router, Prometheus, and the private gateway, which signs
+# people in before it passes anything to the console.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -39,3 +40,13 @@ spec:
     - port: 8080
     - port: inlet
     - port: outlet
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: envoy-gateway-system
+      podSelector:
+        matchLabels:
+          # Not the public gateway
+          gateway.envoyproxy.io/owning-gateway-name: private
+    ports:
+    - port: console

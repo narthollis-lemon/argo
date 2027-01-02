@@ -12,6 +12,7 @@ appNamespaces:
 - monitoring
 - seq
 - gateway-test
+- akvorado
 
 # Login clients that need a client secret. Most apps don't. Kaniop can only write the one
 # secret for each.
@@ -20,6 +21,8 @@ clientSecrets:
   client: seq
 - namespace: gateway-test
   client: gateway-test
+- namespace: akvorado
+  client: akvorado
 
 kaniop:
   # Keep the same as the chart's version. Renovate updates both together.

@@ -117,8 +117,13 @@ outlet:
 
 console:
   http:
-    # Not reachable from outside the pod, as it has no login
-    listen: 127.0.0.1:8083
+    listen: :8083
+  auth:
+    # The console has no login of its own. The gateway signs people in and says who they are
+    # in the Remote-User header (resources/securitypolicy.yaml). With this empty, a request
+    # without that header is refused, where it would otherwise get in as a default user.
+    default-user:
+      login: ""
   database:
     saved-filters:
     - description: Downloads

@@ -1,0 +1,44 @@
+# The gateway signs people in, not Akvorado, so this is the gateway's login client.
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmOAuth2Client
+metadata:
+  name: akvorado
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  kanidmRef:
+    name: kanidm
+    namespace: kanidm
+  displayname: Akvorado
+  origin: https://flows.moya.lemon.narthollis.net
+  redirectUrl:
+  - https://flows.moya.lemon.narthollis.net/oauth2/callback
+  preferShortUsername: true
+  # Envoy Gateway can only sign in with a client secret. Kaniop makes it and writes it to the
+  # secret akvorado-kanidm-oauth2-credentials, so it is never in git.
+  public: false
+  # Envoy Gateway only reads a key named client-secret. Kaniop's own key is CLIENT_SECRET, and
+  # this adds a second key with the same value.
+  secretKeyAliases:
+    clientSecret: [client-secret]
+  # This is the only check on who gets in: Kanidm gives a token to members of this group and
+  # refuses everyone else, and the gateway lets in anyone who has a token.
+  scopeMap:
+  - group: akvorado-users
+    scopes: [openid, profile, email]
+---
+# Nobody is listed here. Add people in Kanidm:
+#   kanidm group add-members akvorado-users <username> --name <a member of user-admins>
+# Taking someone out doesn't sign them out: also end their session in Kanidm.
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmGroup
+metadata:
+  name: akvorado-users
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  kanidmRef:
+    name: kanidm
+    namespace: kanidm
+  description: Can see what every device on the home network connects to
+  entryManagedBy: user-admins

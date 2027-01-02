@@ -1,0 +1,76 @@
+# Makes the gateway send anyone who isn't signed in to Kanidm before they reach the console,
+# which has no login of its own. Tried out first on apps/gateway-test.
+#
+# If this doesn't attach (a wrong name below is enough), the console is open to the whole home
+# network with no login and no error: the policy just has an empty status. After any change,
+# check it says Accepted, and that the console still asks for a login:
+#   kubectl -n akvorado get securitypolicy akvorado -o yaml
+#   curl -si https://flows.moya.lemon.narthollis.net/   # must be a 302 to auth.moya
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: akvorado
+spec:
+  # On the listener set by name, so it covers every route on it, including ones added later.
+  # Not on the route: policies on routes that come in through a listener set were only fixed
+  # late in 2026 (envoyproxy/gateway#9242). Not by label: in 1.10.1 a policy that picks its
+  # target by label is not re-attached when the labels change (#11031).
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: ListenerSet
+    name: akvorado
+  oidc:
+    provider:
+      issuer: https://auth.moya.lemon.narthollis.net/oauth2/openid/akvorado
+      # Set here so the controller doesn't have to fetch them from Kanidm. If it had to and
+      # Kanidm was down when it started, the console would answer 500 until Kanidm came back.
+      authorizationEndpoint: https://auth.moya.lemon.narthollis.net/ui/oauth2
+      tokenEndpoint: https://auth.moya.lemon.narthollis.net/oauth2/token
+    clientID: akvorado
+    clientSecret:
+      name: akvorado-kanidm-oauth2-credentials
+    scopes: [openid, profile, email]
+    # Must be one of redirectUrl in login.yaml
+    redirectURL: https://flows.moya.lemon.narthollis.net/oauth2/callback
+    logoutPath: /logout
+    cookieConfig:
+      # Envoy leaves this off its cookies unless asked, and browsers then each pick their own
+      sameSite: Lax
+    # Only here to carry the ID token from the login to the jwt check below. The route takes
+    # the header off again, so the console never sees it.
+    forwardIDToken:
+      header: x-id-token
+    # Several requests arriving together just as the access token runs out can each use the
+    # same refresh token (envoyproxy/envoy#49631). Kanidm takes a reused refresh token as
+    # stolen and ends the session, so the person has to sign in again. If that happens, set
+    # this to false, and the gateway sends people back through Kanidm every 15 minutes instead.
+    refreshToken: true
+  # Tells the console who signed in, in the headers it reads by default. Envoy's login can't do
+  # that by itself, so this reads the ID token the login put in x-id-token, checks Kanidm
+  # signed it for this client, and copies the name and email out of it. Envoy drops any of
+  # these headers the visitor sent, so they can't be faked from outside.
+  #
+  # This leans on Kanidm giving the ID token the same 15 minutes as the access token, and a new
+  # one at every refresh. With a login server whose ID tokens run out sooner, this check would
+  # turn away people whose session is still good.
+  jwt:
+    providers:
+    - name: kanidm
+      issuer: https://auth.moya.lemon.narthollis.net/oauth2/openid/akvorado
+      audiences: [akvorado]
+      # The proxies fetch Kanidm's public key themselves, and again every 5 minutes. They
+      # don't use an older copy, so if Kanidm can't be reached for longer than that, people
+      # who are signed in get 401 until it is back.
+      remoteJWKS:
+        uri: https://auth.moya.lemon.narthollis.net/oauth2/openid/akvorado/public_key.jwk
+      extractFrom:
+        headers:
+        - name: x-id-token
+      claimToHeaders:
+      # The short name, because of preferShortUsername in login.yaml
+      - claim: preferred_username
+        header: Remote-User
+      - claim: name
+        header: Remote-Name
+      - claim: email
+        header: Remote-Email
