@@ -11,12 +11,15 @@ appNamespaces:
 - argocd
 - monitoring
 - seq
+- gateway-test
 
 # Login clients that need a client secret. Most apps don't. Kaniop can only write the one
 # secret for each.
 clientSecrets:
 - namespace: seq
   client: seq
+- namespace: gateway-test
+  client: gateway-test
 
 kaniop:
   # Keep the same as the chart's version. Renovate updates both together.
