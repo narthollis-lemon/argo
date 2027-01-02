@@ -10,6 +10,23 @@ metadata:
 spec:
   # Listen on IPv4 and IPv6. This also makes the Service RequireDualStack.
   ipFamily: DualStack
+  telemetry:
+    accessLog:
+      settings:
+      # Log only the requests Envoy couldn't get an answer for: a backend it couldn't reach, a
+      # timeout, a backend that dropped the connection. Nothing else records these. Left out:
+      # - responses the apps sent, whatever their status, which the apps log themselves
+      # - what a client alone can cause, so that nobody outside can fill the logs: no such
+      #   site (NR, 256), a request Envoy couldn't read (DPE, 262144), and the client going
+      #   away (DC, 16384 and DR, 268435456)
+      # The flags are listed under RESPONSE_FLAGS in Envoy's access log docs. An expression
+      # Envoy can't read is ignored, which logs everything.
+      - matches:
+        - response.flags != 0 && !(response.flags in [256, 16384, 262144, 268435456])
+        sinks:
+        - type: File
+          file:
+            path: /dev/stdout
   provider:
     type: Kubernetes
     kubernetes:

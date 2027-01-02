@@ -123,7 +123,7 @@ pod-logs:
           # The login's return address carries a one-time code
           - replace_pattern(log.attributes["path"], "^(/oauth2/callback)\\?.*", "$${1}?***")
           - set(log.attributes["_level"], "info")
-          - set(log.attributes["_level"], "warn") where log.attributes["status"] >= 400
+          - set(log.attributes["_level"], "warn") where log.attributes["status"] >= 400 or log.attributes["response_flags"] != "-"
           - set(log.attributes["_level"], "error") where log.attributes["status"] >= 500
           # Plain TCP, which is Plex on 32400
           - set(log.body, Concat(["TCP", log.attributes["upstream_cluster"]], " ")) where IsString(log.attributes["upstream_cluster"])
