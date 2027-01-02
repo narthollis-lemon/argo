@@ -5,14 +5,11 @@ metadata:
   namespace: freshrss
 spec:
   endpoints:
-  # Our second link's address, and only while Envoy is on trial. The main
-  # address is forwarded to Traefik, which every other public site still needs.
-  # Goes back to the main address once all of them have moved to Envoy.
   - dnsName: freshrss.narthollis.net
     recordType: A
     recordTTL: 300
     targets:
-    - 159.196.48.237
+    - 87.121.94.175
   # The public Envoy gateway
   - dnsName: freshrss.narthollis.net
     recordType: AAAA
