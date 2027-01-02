@@ -1,0 +1,21 @@
+# A throwaway site for trying Envoy Gateway's login against Kanidm before anything real depends
+# on it. The app behind it has no login of its own, so if the page shows without signing in,
+# the gateway let it through. Delete this app once the move off Traefik is decided.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: gateway-test
+
+images:
+- name: ghcr.io/mccutchen/go-httpbin
+  newTag: 2.27.2@sha256:58b3151b20abdb703750518c67d64521bb5387963588c0a59d9f2e899956e1cb
+
+resources:
+- resources/deployment.yaml
+- resources/service.yaml
+- resources/certificate.yaml
+- resources/dnsendpoint.yaml
+- resources/listenerset.yaml
+- resources/login.yaml
+- resources/securitypolicy.yaml
+- resources/httproute.yaml
