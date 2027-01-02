@@ -16,14 +16,11 @@ spec:
     recordTTL: 300
     targets:
     - 2404:e80:a3fa:1000::11
-  # Our second link's address, and only while Envoy is on trial. The main
-  # address is forwarded to Traefik, which other public sites still need.
-  # Goes back to the main address once all of them have moved to Envoy.
   - dnsName: webhook.argocd.moya.lemon.narthollis.net
     recordType: A
     recordTTL: 300
     targets:
-    - 159.196.48.237
+    - 87.121.94.175
   # The public Envoy gateway
   - dnsName: webhook.argocd.moya.lemon.narthollis.net
     recordType: AAAA

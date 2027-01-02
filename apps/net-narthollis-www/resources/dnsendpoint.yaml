@@ -5,14 +5,11 @@ metadata:
   namespace: SET_BY_ARGO
 spec:
   endpoints:
-  # Our second link's address, and only until every public site has moved to
-  # Envoy. The main address is still forwarded to Traefik for the rest, and
-  # this goes back to it once they have all moved.
   - dnsName: narthollis.net
     recordType: A
     recordTTL: 300
     targets:
-    - 159.196.48.237
+    - 87.121.94.175
   # The public Envoy gateway
   - dnsName: narthollis.net
     recordType: AAAA
