@@ -1,6 +1,0 @@
-apiVersion: narthollis.net/v1alpha1
-kind: ArgoApplication
-metadata:
-  namespace: gateway-test
-spec:
-  kustomize: {}

@@ -1,5 +1,5 @@
 # Makes the gateway send anyone who isn't signed in to Kanidm before they reach the console,
-# which has no login of its own. Tried out first on apps/gateway-test.
+# which has no login of its own.
 #
 # If this doesn't attach (a wrong name below is enough), the console is open to the whole home
 # network with no login and no error: the policy just has an empty status. After any change,
