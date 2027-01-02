@@ -44,12 +44,6 @@ seerr-chart:
       enabled: true
       parentRefs:
       - group: gateway.networking.k8s.io
-        kind: Gateway
-        name: media
-        sectionName: https-gw
-      filters:
-      - type: ExtensionRef
-        extensionRef:
-          group: traefik.io
-          kind: Middleware
-          name: local-network # from apps/media
+        kind: ListenerSet
+        name: media # from apps/media
+        sectionName: https
