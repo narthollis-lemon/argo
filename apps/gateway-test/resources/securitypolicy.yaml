@@ -38,12 +38,6 @@ spec:
     cookieConfig:
       # Envoy leaves this off its cookies unless asked, and browsers then each pick their own
       sameSite: Lax
-    # Shows the app who signed in: the ID token from Kanidm, as it was issued. Its middle part
-    # is base64, with the name and email inside. Envoy doesn't check its signature. It trusts
-    # it because it came straight from Kanidm over TLS, so an app must not trust this header
-    # from anywhere but the gateway.
-    forwardIDToken:
-      header: x-id-token
     # On by default, and left on to see whether the gateway survives it: several requests
     # arriving together just as the access token runs out each use the same refresh token
     # (envoyproxy/envoy#49631). Kanidm takes a reused refresh token as stolen and ends the
