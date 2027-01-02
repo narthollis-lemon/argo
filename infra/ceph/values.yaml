@@ -2,6 +2,13 @@ rook-ceph:
   monitoring:
     enabled: true
 
+  # There is only one replica. Renewing the lease every 2 seconds wears the disks.
+  ceph-csi-operator:
+    controllerManager:
+      manager:
+        args:
+        - --leader-elect=false # the chart breaks if this list is empty
+
 # Since Rook 1.20 the CSI drivers have their own chart. Based on Rook's values:
 # https://github.com/rook/rook/blob/v1.20.11/deploy/charts/ceph-csi-drivers/values.yaml
 ceph-csi-drivers:

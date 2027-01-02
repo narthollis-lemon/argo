@@ -1,2 +1,6 @@
 # yaml-language-server: $schema=values.editor.schema.json
-trust-manager: {}
+trust-manager:
+  app:
+    # There is only one replica. Renewing the lease every 2 seconds wears the disks.
+    leaderElection:
+      enabled: false

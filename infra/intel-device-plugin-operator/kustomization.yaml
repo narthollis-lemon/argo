@@ -19,3 +19,14 @@ patches:
           nodeSelector:
             kubernetes.io/arch: amd64
             kubernetes.io/os: linux
+# There is only one replica, so don't pass --leader-elect. Renewing the lease every
+# 2 seconds wears the disks.
+- target:
+    kind: Deployment
+    name: intel-deviceplugins-controller-manager
+  patch: |
+    - op: test
+      path: /spec/template/spec/containers/0/args/3
+      value: --leader-elect
+    - op: remove
+      path: /spec/template/spec/containers/0/args/3
