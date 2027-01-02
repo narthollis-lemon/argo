@@ -1,0 +1,15 @@
+apiVersion: v2
+name: envoy-gateway
+description: Envoy Gateway, the controller that runs an Envoy proxy for each Gateway it owns
+type: application
+version: 0.1.0
+
+# Keep both on the same version. The second one only brings Envoy Gateway's own types, as
+# ordinary templates, so that the Gateway API types can be left to infra/gateway-api.
+dependencies:
+  - name: gateway-helm
+    repository: oci://docker.io/envoyproxy
+    version: v1.10.1
+  - name: gateway-crds-helm
+    repository: oci://docker.io/envoyproxy
+    version: v1.10.1

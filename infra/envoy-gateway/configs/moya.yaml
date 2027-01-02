@@ -1,0 +1,9 @@
+apiVersion: narthollis.net/v1alpha1
+kind: ArgoApplication
+metadata:
+  namespace: envoy-gateway-system
+spec:
+  helm:
+    # Nothing in a crds directory is wanted, see values.yaml. This stops a later chart
+    # version from bringing its own Gateway API types back that way.
+    skipCrds: true
