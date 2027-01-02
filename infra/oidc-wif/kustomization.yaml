@@ -7,7 +7,6 @@ resources:
   - resources/anonymous-oidc.crb.yaml
   - resources/kubernetes.backendtlsproxy.yaml
   - resources/oidc.certificate.yaml
-  - resources/oidc.gateway.yaml
   - resources/oidc.httproute.yaml
   - resources/oidc.listenerset.yaml
 
