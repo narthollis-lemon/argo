@@ -1,0 +1,18 @@
+# The private gateway's addresses, which only answer on the home network
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: gateway-test
+  namespace: SET_BY_ARGO
+spec:
+  endpoints:
+  - dnsName: gateway-test.moya.lemon.narthollis.net
+    recordType: A
+    recordTTL: 300
+    targets:
+    - 192.168.175.11
+  - dnsName: gateway-test.moya.lemon.narthollis.net
+    recordType: AAAA
+    recordTTL: 300
+    targets:
+    - 2404:e80:a3fa:1000::11

@@ -1,0 +1,52 @@
+# Makes the gateway send anyone who isn't signed in to Kanidm before they reach the site.
+#
+# If this doesn't attach (a wrong name below is enough), the site is open to the whole home
+# network with no login and no error: the policy just has an empty status. After any change,
+# check it says Accepted, and that the site still asks for a login:
+#   kubectl -n gateway-test get securitypolicy gateway-test -o yaml
+#   curl -si https://gateway-test.moya.lemon.narthollis.net/get   # must be a 302 to auth.moya
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: gateway-test
+  namespace: SET_BY_ARGO
+spec:
+  # On the listener set by name, so it covers every route on it, including ones added later.
+  # Not on the route: policies on routes that come in through a listener set were only fixed
+  # late in 2026 (envoyproxy/gateway#9242). Not by label: in 1.10.1 a policy that picks its
+  # target by label is not re-attached when the labels change (#11031).
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: ListenerSet
+    name: gateway-test
+  oidc:
+    provider:
+      issuer: https://auth.moya.lemon.narthollis.net/oauth2/openid/gateway-test
+      # Set here so the controller doesn't have to fetch them from Kanidm. If it had to and
+      # Kanidm was down when it started, the site would answer 500 until Kanidm came back.
+      # Kanidm has no logout address, so /logout only removes the gateway's cookies, and the
+      # next visit signs straight back in while the Kanidm session lasts.
+      authorizationEndpoint: https://auth.moya.lemon.narthollis.net/ui/oauth2
+      tokenEndpoint: https://auth.moya.lemon.narthollis.net/oauth2/token
+    clientID: gateway-test
+    clientSecret:
+      name: gateway-test-kanidm-oauth2-credentials
+    scopes: [openid, profile, email]
+    # Must be one of redirectUrl in login.yaml
+    redirectURL: https://gateway-test.moya.lemon.narthollis.net/oauth2/callback
+    logoutPath: /logout
+    cookieConfig:
+      # Envoy leaves this off its cookies unless asked, and browsers then each pick their own
+      sameSite: Lax
+    # Shows the app who signed in: the ID token from Kanidm, as it was issued. Its middle part
+    # is base64, with the name and email inside. Envoy doesn't check its signature. It trusts
+    # it because it came straight from Kanidm over TLS, so an app must not trust this header
+    # from anywhere but the gateway.
+    forwardIDToken:
+      header: x-id-token
+    # On by default, and left on to see whether the gateway survives it: several requests
+    # arriving together just as the access token runs out each use the same refresh token
+    # (envoyproxy/envoy#49631). Kanidm takes a reused refresh token as stolen and ends the
+    # session, so the person has to sign in again. If that happens, set this to false, and the
+    # gateway sends people back through Kanidm every 15 minutes instead.
+    refreshToken: true
