@@ -38,9 +38,43 @@ spec:
     cookieConfig:
       # Envoy leaves this off its cookies unless asked, and browsers then each pick their own
       sameSite: Lax
+    # Only here to carry the ID token from the login to the jwt check below. The route takes
+    # the header off again, so the site never sees it.
+    forwardIDToken:
+      header: x-id-token
     # On by default, and left on to see whether the gateway survives it: several requests
     # arriving together just as the access token runs out each use the same refresh token
     # (envoyproxy/envoy#49631). Kanidm takes a reused refresh token as stolen and ends the
     # session, so the person has to sign in again. If that happens, set this to false, and the
     # gateway sends people back through Kanidm every 15 minutes instead.
     refreshToken: true
+  # Gives the site the name of whoever signed in, as a plain header. Many apps with no login of
+  # their own can take the user from a header like this, but can't read a token.
+  #
+  # Envoy's login can't do that by itself, so this reads the ID token the login put in
+  # x-id-token, checks Kanidm signed it for this client, and copies the name and email out of
+  # it. Envoy drops any Remote-User or Remote-Email the visitor sent, so they can't be faked
+  # from outside. An app must still only trust them from the gateway.
+  #
+  # This leans on Kanidm giving the ID token the same 15 minutes as the access token, and a new
+  # one at every refresh. With a login server whose ID tokens run out sooner, this check would
+  # turn away people whose session is still good.
+  jwt:
+    providers:
+    - name: kanidm
+      issuer: https://auth.moya.lemon.narthollis.net/oauth2/openid/gateway-test
+      audiences: [gateway-test]
+      # The proxies fetch Kanidm's public key themselves, and again every 5 minutes. They
+      # don't use an older copy, so if Kanidm can't be reached for longer than that, people
+      # who are signed in get 401 until it is back.
+      remoteJWKS:
+        uri: https://auth.moya.lemon.narthollis.net/oauth2/openid/gateway-test/public_key.jwk
+      extractFrom:
+        headers:
+        - name: x-id-token
+      claimToHeaders:
+      # The short name, because of preferShortUsername in login.yaml
+      - claim: preferred_username
+        header: Remote-User
+      - claim: email
+        header: Remote-Email
